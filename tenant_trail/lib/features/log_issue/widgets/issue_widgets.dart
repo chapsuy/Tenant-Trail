@@ -6,8 +6,19 @@ const issueSage = Color(0xFFE9EFE7);
 const issueText = Color(0xFF252525);
 const issueMuted = Color(0xFF77746C);
 const issueBorder = Color(0xFFB7C7B9);
+const maintenanceFieldBorder = Color(0xFFBFC7B9);
 const issueError = Color(0xFFC62828);
 const issueErrorBackground = Color(0xFFFDECEC);
+
+ButtonStyle maintenanceSelectorStyle({required bool showError}) =>
+    OutlinedButton.styleFrom(
+      backgroundColor: Colors.white,
+      foregroundColor: issueText,
+      side: BorderSide(color: showError ? issueError : maintenanceFieldBorder),
+      minimumSize: const Size(0, 52),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    );
 
 const issueLabelStyle = TextStyle(
   color: issueText,
@@ -16,10 +27,16 @@ const issueLabelStyle = TextStyle(
 );
 
 class IssueLabel extends StatelessWidget {
-  const IssueLabel(this.label, {super.key, this.required = false});
+  const IssueLabel(
+    this.label, {
+    super.key,
+    this.required = false,
+    this.compact = false,
+  });
 
   final String label;
   final bool required;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => Text.rich(
@@ -34,15 +51,21 @@ class IssueLabel extends StatelessWidget {
           ),
       ],
     ),
-    style: issueLabelStyle,
+    style: compact ? issueLabelStyle.copyWith(fontSize: 15) : issueLabelStyle,
   );
 }
 
 class IssueNotice extends StatelessWidget {
-  const IssueNotice(this.message, {super.key, this.isError = false});
+  const IssueNotice(
+    this.message, {
+    super.key,
+    this.isError = false,
+    this.compact = false,
+  });
 
   final String message;
   final bool isError;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -53,18 +76,20 @@ class IssueNotice extends StatelessWidget {
     child: Padding(
       padding: const EdgeInsets.all(12),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: isError || compact
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.start,
         children: [
           Icon(
             isError ? Icons.error_outline : Icons.info_outline,
-            size: 20,
+            size: isError || compact ? 18 : 20,
             color: isError ? issueError : issueGreen,
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(color: issueText, fontSize: 14),
+              style: TextStyle(color: issueText, fontSize: compact ? 12 : 13),
             ),
           ),
         ],
@@ -76,28 +101,33 @@ class IssueNotice extends StatelessWidget {
 class IssuePhotos extends StatelessWidget {
   const IssuePhotos({
     super.key,
-    required this.previews,
-    required this.onAddPreview,
+    required this.thumbnails,
+    required this.onGallery,
+    required this.onCamera,
     required this.onRemove,
+    required this.busy,
   });
 
   static const maxPhotos = 3;
 
-  final List<IconData> previews;
-  final ValueChanged<IconData> onAddPreview;
+  final List<Widget> thumbnails;
+  final VoidCallback onGallery;
+  final VoidCallback onCamera;
   final ValueChanged<int> onRemove;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
-    final full = previews.length == maxPhotos;
+    final count = thumbnails.length;
+    final disabled = count >= maxPhotos || busy;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const IssueLabel('Photos'),
+        const IssueLabel('Evidence', compact: true),
         const SizedBox(height: 4),
         Text(
-          'Optional  |  ${previews.length} of $maxPhotos added',
-          style: const TextStyle(color: issueMuted, fontSize: 14),
+          'Optional | $count of $maxPhotos added',
+          style: const TextStyle(color: issueMuted, fontSize: 13),
         ),
         const SizedBox(height: 8),
         IntrinsicHeight(
@@ -108,9 +138,7 @@ class IssuePhotos extends StatelessWidget {
                 child: _PhotoAction(
                   icon: Icons.photo_library_outlined,
                   label: 'Upload Image',
-                  onPressed: full
-                      ? null
-                      : () => onAddPreview(Icons.photo_outlined),
+                  onPressed: disabled ? null : onGallery,
                 ),
               ),
               const SizedBox(width: 12),
@@ -118,21 +146,14 @@ class IssuePhotos extends StatelessWidget {
                 child: _PhotoAction(
                   icon: Icons.photo_camera_outlined,
                   label: 'Capture Photo',
-                  onPressed: full
-                      ? null
-                      : () => onAddPreview(Icons.camera_alt_outlined),
+                  onPressed: disabled ? null : onCamera,
                 ),
               ),
             ],
           ),
         ),
-        if (previews.isNotEmpty) ...[
+        if (count > 0) ...[
           const SizedBox(height: 12),
-          const Text(
-            'Sample previews',
-            style: TextStyle(color: issueMuted, fontSize: 14),
-          ),
-          const SizedBox(height: 8),
           Row(
             children: [
               for (var index = 0; index < maxPhotos; index++) ...[
@@ -140,7 +161,7 @@ class IssuePhotos extends StatelessWidget {
                 Expanded(
                   child: AspectRatio(
                     aspectRatio: 1,
-                    child: index < previews.length
+                    child: index < count
                         ? DecoratedBox(
                             decoration: BoxDecoration(
                               color: issueSage,
@@ -148,20 +169,29 @@ class IssuePhotos extends StatelessWidget {
                             ),
                             child: Stack(
                               children: [
-                                Center(
-                                  child: Icon(
-                                    previews[index],
-                                    color: issueGreen,
-                                    size: 28,
+                                Positioned.fill(
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: thumbnails[index],
                                   ),
                                 ),
                                 Align(
                                   alignment: Alignment.topRight,
                                   child: IconButton(
-                                    tooltip: 'Remove preview ${index + 1}',
+                                    tooltip:
+                                        'Remove evidence photo ${index + 1}',
                                     onPressed: () => onRemove(index),
+                                    style: IconButton.styleFrom(
+                                      backgroundColor: Colors.white,
+                                      disabledBackgroundColor: issueSage,
+                                      minimumSize: const Size.square(36),
+                                      padding: const EdgeInsets.all(8),
+                                    ),
                                     color: issueGreen,
-                                    icon: const Icon(Icons.cancel_outlined),
+                                    icon: const Icon(
+                                      Icons.close_rounded,
+                                      size: 16,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -200,18 +230,22 @@ class _PhotoAction extends StatelessWidget {
       child: InkWell(
         onTap: onPressed,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: onPressed == null ? issueMuted : issueGreen),
+              Icon(
+                icon,
+                size: 20,
+                color: onPressed == null ? issueMuted : issueGreen,
+              ),
               const SizedBox(height: 8),
               Text(
                 label,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: onPressed == null ? issueMuted : issueGreen,
-                  fontSize: 16,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -236,9 +270,9 @@ class _DashedBorder extends CustomPainter {
         ),
       );
     final paint = Paint()
-      ..color = issueGreen
+      ..color = maintenanceFieldBorder
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
+      ..strokeWidth = .8;
     for (final metric in path.computeMetrics()) {
       for (var offset = 0.0; offset < metric.length; offset += 8) {
         canvas.drawPath(metric.extractPath(offset, offset + 4), paint);
@@ -250,67 +284,79 @@ class _DashedBorder extends CustomPainter {
   bool shouldRepaint(_DashedBorder oldDelegate) => false;
 }
 
-class IssueNavigation extends StatelessWidget {
-  const IssueNavigation({super.key, required this.onUnavailable});
-
-  final ValueChanged<String> onUnavailable;
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-    child: Center(
-      heightFactor: 1,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: Material(
-          color: Colors.white,
-          elevation: 3,
-          shape: const StadiumBorder(side: BorderSide(color: issueBorder)),
-          clipBehavior: Clip.antiAlias,
-          child: Row(
-            children: [
-              _destination('Home', Icons.home_outlined),
-              _destination('Timeline', Icons.show_chart),
-              Semantics(
-                selected: true,
-                child: IconButton.filled(
-                  tooltip: 'Log Issue',
-                  onPressed: () => FocusScope.of(context).unfocus(),
-                  style: IconButton.styleFrom(
-                    backgroundColor: issueGreen,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size.square(48),
-                  ),
-                  icon: const Icon(Icons.add),
-                ),
-              ),
-              _destination('Profile', Icons.person_outline),
-            ],
-          ),
-        ),
+PreferredSizeWidget buildIssueAppBar(
+  BuildContext context,
+  VoidCallback? onSaveDraft, {
+  bool subtleDraft = false,
+}) => AppBar(
+  backgroundColor: issueBackground,
+  surfaceTintColor: Colors.transparent,
+  foregroundColor: issueGreen,
+  leadingWidth: 48,
+  titleSpacing: ModalRoute.of(context)?.canPop == true ? 4 : 16,
+  actionsPadding: const EdgeInsetsDirectional.only(end: 16),
+  actions: [
+    TextButton(
+      onPressed: onSaveDraft,
+      style: TextButton.styleFrom(
+        backgroundColor: subtleDraft
+            ? Colors.transparent
+            : const Color(0xFFE9F1E8),
+        foregroundColor: issueGreen,
+        side: subtleDraft
+            ? BorderSide.none
+            : const BorderSide(color: Color(0xFFD2E1D2)),
+        shape: const StadiumBorder(),
+        minimumSize: const Size(0, 44),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
-    ),
-  );
-
-  Widget _destination(String label, IconData icon) => Expanded(
-    child: InkWell(
-      onTap: () => onUnavailable(label),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-        child: Column(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+        ),
+        child: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 22, color: issueMuted),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: issueMuted, fontSize: 13),
+            Icon(Icons.bookmark_border_rounded, size: 18),
+            SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                'Save draft',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
       ),
     ),
-  );
-}
+  ],
+  title: Row(
+    children: [
+      Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: issueGreen,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: const Icon(Icons.build_outlined, size: 20, color: Colors.white),
+      ),
+      const SizedBox(width: 8),
+      const Flexible(
+        child: Text(
+          'Tenant Trail',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: issueGreen,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    ],
+  ),
+);

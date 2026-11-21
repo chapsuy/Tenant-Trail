@@ -1,30 +1,50 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
+import 'package:tenant_trail/features/log_issue/log_issue.dart';
 import 'package:tenant_trail/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+  testWidgets('debug preview keeps landlord and tenant drafts separate', (
+    tester,
+  ) async {
     await tester.pumpWidget(const MyApp());
+    expect(find.text('Log Issue Preview'), findsOneWidget);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    Future<void> open(String role) async {
+      await tester.tap(find.text(role));
+      await tester.pumpAndSettle();
+      expect(find.text('Create Maintenance Entry'), findsOneWidget);
+    }
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    Future<void> save(String description) async {
+      await tester.enterText(find.byType(TextFormField), description);
+      await tester.tap(find.text('Save draft'));
+      await tester.pumpAndSettle();
+      expect(find.text('Draft saved.'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+    }
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await open('Landlord');
+    expect(find.byType(LandlordLogIssueScreen), findsOneWidget);
+    expect(find.byType(TenantLogIssueScreen), findsNothing);
+    expect(find.text('Select property or unit'), findsOneWidget);
+    await save('Landlord draft');
+
+    await open('Tenant');
+    expect(find.byType(TenantLogIssueScreen), findsOneWidget);
+    expect(find.byType(LandlordLogIssueScreen), findsNothing);
+    expect(find.text('Select property or unit'), findsNothing);
+    expect(find.text('Landlord draft'), findsNothing);
+    await save('Tenant draft');
+
+    await open('Tenant');
+    expect(find.text('Tenant draft'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await open('Landlord');
+    expect(find.text('Landlord draft'), findsOneWidget);
+    expect(find.text('Tenant draft'), findsNothing);
   });
 }
