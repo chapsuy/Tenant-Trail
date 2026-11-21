@@ -57,21 +57,21 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/images/app_icon.png"
-  adaptive_icon_background: "#30694A"
+  adaptive_icon_background: "#056062"
   adaptive_icon_foreground: "assets/images/app_icon.png"
   adaptive_icon_foreground_inset: 24
 
 flutter_native_splash:
-  color: "#30694A"
-  image: assets/images/tenant_trail_logo.png
+  color: "#056062"
+  image: assets/images/app_icon.png
   android: true
   ios: false
   web: false
 
   android_12:
-    color: "#30694A"
-    image: assets/images/tenant_trail_logo.png
-    icon_background_color: "#30694A"
+    color: "#056062"
+    image: assets/images/app_icon.png
+    icon_background_color: "#056062"
 
 # The following section is specific to Flutter packages.
 flutter:

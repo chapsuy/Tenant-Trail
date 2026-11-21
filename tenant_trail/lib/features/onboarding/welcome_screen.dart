@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import '../../core/widgets/tenant_trail_branding.dart';
+import '../auth/auth_screen.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -172,6 +174,7 @@ class _PlaceholderPage extends StatelessWidget {
   }
 }
 
+
 class _WelcomePage extends StatelessWidget {
   const _WelcomePage();
 
@@ -180,57 +183,7 @@ class _WelcomePage extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 128,
-              height: 128,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.3),
-                  width: 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 2,
-                  ),
-                ],
-              ),
-              child: Image.asset(
-                'assets/images/tenant_trail_logo.png',
-                fit: BoxFit.contain,
-              ),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              'Tenant Trail',
-              style: TextStyle(
-                fontFamily: 'Manrope',
-                fontWeight: FontWeight.w800,
-                fontSize: 32,
-                height: 1.2,
-                color: Color(0xFF236138),
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'A shared record. A fair outcome.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Manrope',
-                fontWeight: FontWeight.w400,
-                fontSize: 13,
-                height: 1.625,
-                color: Color(0xFF404941),
-              ),
-            ),
-          ],
-        ),
+        child: const TenantTrailBranding(),
       ),
     );
   }
@@ -264,7 +217,14 @@ class _GetStartedButtonState extends State<_GetStartedButton> {
           _isPressed = false;
         });
       },
-      onTap: () {},
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const AuthScreen(),
+          ),
+        );
+      },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 100),
         curve: Curves.easeOut,
