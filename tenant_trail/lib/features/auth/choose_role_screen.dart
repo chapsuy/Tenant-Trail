@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'auth_screen.dart';
 import 'widgets/auth_progress_trail.dart';
+import 'landlord_signup_screen.dart';
+import 'tenant_signup_screen.dart';
 
 class ChooseRoleScreen extends StatelessWidget {
   const ChooseRoleScreen({super.key});
@@ -11,11 +13,21 @@ class ChooseRoleScreen extends StatelessWidget {
   static const Color _subtitleColor = Color(0xFF475569);
 
   void _selectRole(BuildContext context, String role) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$role setup screen is coming soon.'),
-      ),
-    );
+    if (role == 'Landlord') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const LandlordSignupScreen(),
+        ),
+      );
+    } else if (role == 'Tenant') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const TenantSignupScreen(),
+        ),
+      );
+    }
   }
 
   @override

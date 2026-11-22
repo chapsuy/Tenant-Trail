@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'features/onboarding/onboarding.dart';
+import 'features/onboarding/welcome_screen.dart';
 
 void main() {
   runApp(const TenantTrailApp());
