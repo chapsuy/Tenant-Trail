@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/widgets/tenant_trail_branding.dart';
+import 'widgets/auth_progress_trail.dart';
+import 'choose_role_screen.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -23,9 +25,10 @@ class _AuthScreenState extends State<AuthScreen> {
 
   void _continue() {
     if (_isSignUp) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Choose Role screen is coming soon.'),
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const ChooseRoleScreen(),
         ),
       );
     } else {
@@ -76,7 +79,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     const SizedBox(height: 18),
                     _buildFooter(),
                     const SizedBox(height: 14),
-                    _buildProgressTrail(),
+                    const AuthProgressTrail(currentStep: 1),
                   ],
                 ),
               ),
@@ -458,50 +461,6 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildProgressTrail() {
-    return SizedBox(
-      width: 120,
-      height: 16,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _buildProgressCircle(active: true),
-          _buildProgressLine(),
-          _buildProgressCircle(),
-          _buildProgressLine(),
-          _buildProgressCircle(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildProgressCircle({bool active = false}) {
-    return Container(
-      width: active ? 16 : 8,
-      height: active ? 16 : 8,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: _green,
-        boxShadow: active
-            ? [
-                BoxShadow(
-                  color: _darkGreen.withValues(alpha: 0.4),
-                  blurRadius: 10,
-                ),
-              ]
-            : [],
-      ),
-    );
-  }
-
-  Widget _buildProgressLine() {
-    return Container(
-      width: 24,
-      height: 2,
-      color: Colors.white.withValues(alpha: 0.24),
     );
   }
 }
