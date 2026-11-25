@@ -1,26 +1,82 @@
-// Personal preview entry. Runs only the timeline, without login or the real shell:
+// Personal preview entry. Runs the timeline + issue details without login or
+// the real shell:
 //   flutter run -t lib/dev/main_timeline.dart
 //
 // The bottom nav here is a PLACEHOLDER for previewing only.
-// The real nav bar belongs to the shell owner (core/widgets).
+// The real nav bar and role switching belong to the shell owner.
 import 'package:flutter/material.dart';
 import '../features/timeline/timeline.dart';
- 
+
 void main() => runApp(const _Preview());
- 
+
 class _Preview extends StatefulWidget {
   const _Preview();
- 
+
   @override
   State<_Preview> createState() => _PreviewState();
 }
- 
+
 class _PreviewState extends State<_Preview> {
+  final _navKey = GlobalKey<NavigatorState>();
   bool _landlord = true;
- 
+  late List<TimelineIssue> _landlordIssues;
+  late List<TimelineIssue> _tenantIssues;
+
+  @override
+  void initState() {
+    super.initState();
+    _landlordIssues = List.of(mockLandlordIssues);
+    _tenantIssues = List.of(mockTenantIssues);
+  }
+
+  // Timeline card tapped -> open Issue Details.
+  void _openDetails(TimelineIssue issue) {
+    _navKey.currentState!.push(
+      MaterialPageRoute(
+        builder: (_) => IssueDetailsScreen(
+          role: _landlord ? DetailRole.landlord : DetailRole.tenant,
+          detail: mockIssueDetail(
+            id: issue.id,
+            title: issue.title,
+            unit: issue.unit,
+            status: DetailStatus.values.byName(issue.status.name),
+            urgency: DetailUrgency.values.byName(issue.priority.name),
+            createdAt: issue.createdAt,
+            reporterName: issue.tenantName,
+          ),
+          onChanged: _syncStatus,
+        ),
+      ),
+    );
+  }
+
+  // Details changed -> update the status shown on the timeline card.
+  void _syncStatus(IssueDetail d) {
+    List<TimelineIssue> sync(List<TimelineIssue> list) => [
+          for (final i in list)
+            i.id == d.id
+                ? TimelineIssue(
+                    id: i.id,
+                    title: i.title,
+                    unit: i.unit,
+                    tenantName: i.tenantName,
+                    status: IssueStatus.values.byName(d.status.name),
+                    priority: i.priority,
+                    createdAt: i.createdAt,
+                  )
+                : i,
+        ];
+
+    setState(() {
+      _landlordIssues = sync(_landlordIssues);
+      _tenantIssues = sync(_tenantIssues);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navKey,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(useMaterial3: true),
       home: Scaffold(
@@ -44,10 +100,12 @@ class _PreviewState extends State<_Preview> {
             Positioned.fill(
               child: _landlord
                   ? LandlordTimelineScreen(
-                      onIssueTap: (i) => debugPrint('tapped ${i.title}'),
+                      issues: _landlordIssues,
+                      onIssueTap: _openDetails,
                     )
                   : TenantTimelineScreen(
-                      onIssueTap: (i) => debugPrint('tapped ${i.title}'),
+                      issues: _tenantIssues,
+                      onIssueTap: _openDetails,
                     ),
             ),
             const Positioned(
@@ -65,18 +123,18 @@ class _PreviewState extends State<_Preview> {
     );
   }
 }
- 
+
 /// Floating bottom nav: Home, Timeline, centre Log Issue, Profile.
 class _PreviewBottomNav extends StatelessWidget {
   const _PreviewBottomNav({required this.selected});
- 
+
   /// 0 = Home, 1 = Timeline, 3 = Profile
   final int selected;
- 
+
   static const _active = Color(0xFFB5541C);
   static const _inactive = Color(0xFF2D302E);
   static const _green = Color(0xFF0F5C3A);
- 
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -102,7 +160,7 @@ class _PreviewBottomNav extends StatelessWidget {
       ),
     );
   }
- 
+
   Widget _item(IconData icon, String label, int index) {
     final on = selected == index;
     final color = on ? _active : _inactive;
@@ -131,7 +189,7 @@ class _PreviewBottomNav extends StatelessWidget {
       ),
     );
   }
- 
+
   // Centre button, raised above the bar.
   Widget _logIssue() {
     return Expanded(
@@ -169,4 +227,3 @@ class _PreviewBottomNav extends StatelessWidget {
     );
   }
 }
- 
