@@ -9,7 +9,7 @@ import '../timeline/data/mock_timeline_issues.dart';
 import '../timeline/issue_details/models/issue_detail.dart';
 import '../timeline/issue_details/open_issue_details.dart';
 import '../timeline/models/timeline_issue.dart';
-
+import '../profile/tenant/tenant_profile_screen.dart';
 class TenantShell extends StatefulWidget {
   const TenantShell({super.key});
 
@@ -55,7 +55,7 @@ class _TenantShellState extends State<TenantShell> {
                 }),
               ),
             ),
-          _TenantProfilePlaceholder(onLogout: _logout),
+          TenantProfileScreen(onLogout: _logout),
         ],
       ),
       bottomNavigationBar: AppBottomNav(
@@ -67,31 +67,3 @@ class _TenantShellState extends State<TenantShell> {
   }
 }
 
-class _TenantProfilePlaceholder extends StatelessWidget {
-  const _TenantProfilePlaceholder({required this.onLogout});
-
-  final VoidCallback onLogout;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFDCEFE4),
-      body: SafeArea(
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Tenant profile is coming soon.'),
-              const SizedBox(height: 16),
-              TextButton.icon(
-                onPressed: onLogout,
-                icon: const Icon(Icons.logout_rounded),
-                label: const Text('Logout'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
