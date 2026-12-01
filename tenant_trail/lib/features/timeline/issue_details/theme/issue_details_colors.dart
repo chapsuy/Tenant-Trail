@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Local colors for the issue details feature (from the design system).
 /// Replace with the shared theme once it exists.

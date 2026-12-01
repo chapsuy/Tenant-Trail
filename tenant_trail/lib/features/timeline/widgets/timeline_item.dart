@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/timeline_issue.dart';
 import '../theme/timeline_colors.dart';
 import 'priority_chip.dart';

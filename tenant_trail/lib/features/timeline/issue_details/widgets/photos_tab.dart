@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../theme/issue_details_colors.dart';
 
 /// A photo, or a grey placeholder when the url is empty or fails to load.

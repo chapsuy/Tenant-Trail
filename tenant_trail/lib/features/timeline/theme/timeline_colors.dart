@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Local colors for the timeline feature (from the "Serene Organic System").
 /// Once the shared theme is merged, replace these with the shared values.

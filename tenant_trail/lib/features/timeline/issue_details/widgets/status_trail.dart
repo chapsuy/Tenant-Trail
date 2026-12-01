@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/trail_step.dart';
 import '../theme/issue_details_colors.dart';
 

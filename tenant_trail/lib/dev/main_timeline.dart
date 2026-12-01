@@ -4,7 +4,7 @@
 //
 // The bottom nav here is a PLACEHOLDER for previewing only.
 // The real nav bar and role switching belong to the shell owner.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../features/timeline/timeline.dart';
 
 void main() => runApp(const _Preview());

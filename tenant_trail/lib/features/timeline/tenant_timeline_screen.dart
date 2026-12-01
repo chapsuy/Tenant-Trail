@@ -1,5 +1,5 @@
 import 'widgets/timeline_background.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'data/mock_timeline_issues.dart';
 import 'models/timeline_issue.dart';
 import 'theme/timeline_colors.dart';

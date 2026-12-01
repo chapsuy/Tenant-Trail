@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Soft background from the design: sage green haze at the top,
 /// cream in the middle, light peach at the bottom.

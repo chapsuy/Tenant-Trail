@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../../core/widgets/tenant_trail_branding.dart';
 import 'widgets/auth_progress_trail.dart';
-
+import '../shell/tenant_shell.dart';
 class TenantSignupScreen extends StatefulWidget {
   const TenantSignupScreen({super.key});
 
@@ -65,13 +65,10 @@ class _TenantSignupScreenState
     });
 
     // Placeholder until invite code verification is integrated.
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Invite code verification is coming soon.',
-        ),
-      ),
-    );
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const TenantShell()),
+      (route) => false,
+      );
   }
 
   // Explain how tenants can obtain an invitation code.

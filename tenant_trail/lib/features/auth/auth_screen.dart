@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/widgets/tenant_trail_branding.dart';
 import 'widgets/auth_progress_trail.dart';
 import 'choose_role_screen.dart';
+import '../shell/landlord_shell.dart';
+import '../shell/tenant_shell.dart';
+
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -31,14 +34,37 @@ class _AuthScreenState extends State<AuthScreen> {
           builder: (context) => const ChooseRoleScreen(),
         ),
       );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Homepage is coming soon.'),
-        ),
-      );
-    }
+    } else { _pickRoleForDemoLogin(); }
   }
+
+  Future<void> _pickRoleForDemoLogin() async {
+  final role = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => SimpleDialog(
+      title: const Text('Log in as'),
+      children: [
+        SimpleDialogOption(
+          onPressed: () => Navigator.pop(dialogContext, 'Landlord'),
+          child: const Text('Landlord'),
+        ),
+        SimpleDialogOption(
+          onPressed: () => Navigator.pop(dialogContext, 'Tenant'),
+          child: const Text('Tenant'),
+        ),
+      ],
+    ),
+  );
+  if (role == null || !mounted) return;
+  Navigator.of(context).pushAndRemoveUntil(
+    MaterialPageRoute(
+      builder: (_) =>
+          role == 'Landlord' ? const LandlordShell() : const TenantShell(),
+    ),
+    (route) => false,
+  );
+}
+
+
 
   void _switchMode(bool isSignUp) {
     setState(() {

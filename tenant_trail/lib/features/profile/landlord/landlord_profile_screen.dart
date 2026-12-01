@@ -4,7 +4,9 @@ import 'widgets/manage_units_section.dart';
 import 'widgets/profile_header_card.dart';
 
 class LandlordProfileScreen extends StatefulWidget {
-  const LandlordProfileScreen({super.key});
+  const LandlordProfileScreen({super.key, this.onLogout});
+
+final VoidCallback? onLogout;
 
   @override
   State<LandlordProfileScreen> createState() => _LandlordProfileScreenState();
@@ -323,7 +325,7 @@ class _LandlordProfileScreenState extends State<LandlordProfileScreen> {
                           width: double.infinity,
                           height: 50,
                           child: TextButton.icon(
-                            onPressed: () {},
+                            onPressed: widget.onLogout,
                             icon: const Icon(
                               Icons.logout_rounded,
                               color: Color(0xFFD9532F),

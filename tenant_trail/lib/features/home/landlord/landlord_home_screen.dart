@@ -3,11 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'widgets/landlord_header_section.dart';
 import 'widgets/pending_requests_section.dart';
 import 'widgets/my_units_section.dart';
-import 'widgets/landlord_bottom_nav.dart';
+
 
 class LandlordHomeScreen extends StatefulWidget {
-  const LandlordHomeScreen({super.key});
+  const LandlordHomeScreen({super.key, this.onProfilePressed});
 
+  final VoidCallback? onProfilePressed;
   @override
   State<LandlordHomeScreen> createState() => _LandlordHomeScreenState();
 }
@@ -21,7 +22,7 @@ class _LandlordHomeScreenState extends State<LandlordHomeScreen> {
       id: '1',
       name: 'Sunset Heights',
       address: '1042 Maple Ave, Downtown',
-      imagePath: 'assets/images/sunset_heights.png',
+      imagePath: 'assets/images/placeholder_residence.jpg',
       tenantCount: 5,
       openIssues: 2,
     ),
@@ -29,7 +30,7 @@ class _LandlordHomeScreenState extends State<LandlordHomeScreen> {
       id: '2',
       name: 'Green Valley Estates',
       address: '88 Pine Rd, Hillside',
-      imagePath: 'assets/images/green_valley.png',
+      imagePath: 'assets/images/placeholder_residence.jpg',
       tenantCount: 1,
       openIssues: 0,
     ),
@@ -84,7 +85,7 @@ class _LandlordHomeScreenState extends State<LandlordHomeScreen> {
                 totalUnits: _totalUnits,
                 openIssues: _openIssues,
                 onAddUnitPressed: () {},
-                onProfilePressed: () {},
+                onProfilePressed: widget.onProfilePressed ?? () {},
               ),
               const SizedBox(height: 26),
               Padding(
@@ -122,33 +123,7 @@ class _LandlordHomeScreenState extends State<LandlordHomeScreen> {
         ),
       ),
 
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-        child: LandlordBottomNav(
-          onHomePressed: () {},
-          onTimelinePressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Timeline is coming soon.'),
-              ),
-            );
-          },
-          onLogIssuePressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Log Issue is coming soon.'),
-              ),
-            );
-          },
-          onProfilePressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Profile is coming soon.'),
-              ),
-            );
-          },
-        ),
-      ),
+      
     );
   }
 }

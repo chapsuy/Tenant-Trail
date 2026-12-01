@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/widgets/tenant_trail_branding.dart';
 import 'widgets/auth_progress_trail.dart';
-
+import '../shell/landlord_shell.dart';
 class LandlordSignupScreen extends StatefulWidget {
   const LandlordSignupScreen({super.key});
 
@@ -44,12 +44,9 @@ class _LandlordSignupScreenState extends State<LandlordSignupScreen> {
     FocusScope.of(context).unfocus();
 
     // Backend integration will be added later.
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Unit creation and invite delivery are coming soon.',
-        ),
-      ),
+    Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LandlordShell()),
+        (route) => false,
     );
   }
 
