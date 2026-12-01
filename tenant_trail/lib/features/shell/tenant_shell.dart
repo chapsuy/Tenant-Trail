@@ -5,6 +5,10 @@ import '../auth/auth_screen.dart';
 import '../home/tenant/tenant_home_screen.dart';
 import '../log_issue/log_issue.dart';
 import '../timeline/tenant_timeline_screen.dart';
+import '../timeline/data/mock_timeline_issues.dart';
+import '../timeline/issue_details/models/issue_detail.dart';
+import '../timeline/issue_details/open_issue_details.dart';
+import '../timeline/models/timeline_issue.dart';
 
 class TenantShell extends StatefulWidget {
   const TenantShell({super.key});
@@ -15,6 +19,8 @@ class TenantShell extends StatefulWidget {
 
 class _TenantShellState extends State<TenantShell> {
   int _index = 0;
+  final List<TimelineIssue> _issues = List.of(mockTenantIssues);
+  final Map<String, IssueDetail> _details = {};
 
   void _openLogIssue() {
     Navigator.of(context).push(
@@ -37,11 +43,18 @@ class _TenantShellState extends State<TenantShell> {
         children: [
           const TenantHomeScreen(),
           TenantTimelineScreen(
-            // Placeholder until Issue Details is connected.
-            onIssueTap: (_) => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Issue details coming soon.')),
+              issues: _issues,
+              onIssueTap: (issue) => openIssueDetails(
+                context: context,
+                issue: issue,
+                role: DetailRole.tenant,
+                cache: _details,
+                onStatusChanged: (updated) => setState(() {
+                  final i = _issues.indexWhere((x) => x.id == updated.id);
+                  if (i != -1) _issues[i] = updated;
+                }),
+              ),
             ),
-          ),
           _TenantProfilePlaceholder(onLogout: _logout),
         ],
       ),

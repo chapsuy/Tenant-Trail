@@ -6,7 +6,10 @@ import '../home/landlord/landlord_home_screen.dart';
 import '../log_issue/log_issue.dart';
 import '../profile/landlord/landlord_profile_screen.dart';
 import '../timeline/landlord_timeline_screen.dart';
-
+import '../timeline/data/mock_timeline_issues.dart';
+import '../timeline/issue_details/models/issue_detail.dart';
+import '../timeline/issue_details/open_issue_details.dart';
+import '../timeline/models/timeline_issue.dart';
 class LandlordShell extends StatefulWidget {
   const LandlordShell({super.key});
 
@@ -16,6 +19,8 @@ class LandlordShell extends StatefulWidget {
 
 class _LandlordShellState extends State<LandlordShell> {
   int _index = 0;
+  final List<TimelineIssue> _issues = List.of(mockLandlordIssues);
+  final Map<String, IssueDetail> _details = {};
 
   // Placeholder until the property service exists.
   Future<List<RentalProperty>> _loadProperties() async => const [];
@@ -44,12 +49,19 @@ class _LandlordShellState extends State<LandlordShell> {
           LandlordHomeScreen(
             onProfilePressed: () => setState(() => _index = 2),
           ),
-          LandlordTimelineScreen(
-            // Placeholder until Issue Details is connected.
-            onIssueTap: (_) => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Issue details coming soon.')),
+         LandlordTimelineScreen(
+              issues: _issues,
+              onIssueTap: (issue) => openIssueDetails(
+                context: context,
+                issue: issue,
+                role: DetailRole.landlord,
+                cache: _details,
+                onStatusChanged: (updated) => setState(() {
+                  final i = _issues.indexWhere((x) => x.id == updated.id);
+                  if (i != -1) _issues[i] = updated;
+                }),
+              ),
             ),
-          ),
           LandlordProfileScreen(onLogout: _logout),
         ],
       ),
