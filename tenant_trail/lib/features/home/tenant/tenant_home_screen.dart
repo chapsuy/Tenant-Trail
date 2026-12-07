@@ -24,17 +24,13 @@ class TenantHomeScreen extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: BackdropFilter(
-                  filter: ImageFilter.blur(
-                    sigmaX: 20,
-                    sigmaY: 20,
-                  ),
+                  filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
                   child: Container(
                     width: double.infinity,
                     height: 65,
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFDF9F5)
-                          .withValues(alpha: 0.6),
+                      color: const Color(0xFFFDF9F5).withValues(alpha: 0.6),
                       border: Border.all(
                         color: Colors.white.withValues(alpha: 0.4),
                         width: 1,
@@ -78,9 +74,15 @@ class TenantHomeScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    const ResidenceCard(),
+                    const ResidenceCard(
+                      unitName: 'Unit 4B - Main Living Area',
+                      address: 'Greenwood Heights, NY',
+                    ),
                     const SizedBox(height: 20),
-                    const IssueStatistics(),
+                    const IssueStatistics(
+                      resolvedCount: 5,
+                      openCount: 1,
+                    ),
                   ],
                 ),
               ),

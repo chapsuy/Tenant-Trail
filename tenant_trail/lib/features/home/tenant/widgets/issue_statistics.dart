@@ -3,7 +3,14 @@ import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 
 class IssueStatistics extends StatelessWidget {
-  const IssueStatistics({super.key});
+  final int resolvedCount;
+  final int openCount;
+
+  const IssueStatistics({
+    super.key,
+    this.resolvedCount = 5,
+    this.openCount = 1,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -11,7 +18,7 @@ class IssueStatistics extends StatelessWidget {
       children: [
         Expanded(
           child: _StatisticCard(
-            count: '5',
+            count: resolvedCount.toString(),
             label: 'Resolved',
             icon: Icons.check_circle_outline_rounded,
             color: const Color(0xFF236138),
@@ -20,7 +27,7 @@ class IssueStatistics extends StatelessWidget {
         const SizedBox(width: 16),
         Expanded(
           child: _StatisticCard(
-            count: '1',
+            count: openCount.toString(),
             label: 'Open Issue',
             icon: Icons.error_outline_rounded,
             color: const Color(0xFF973600),
