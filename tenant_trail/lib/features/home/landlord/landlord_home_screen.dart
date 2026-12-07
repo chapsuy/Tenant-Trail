@@ -4,6 +4,7 @@ import 'widgets/landlord_header_section.dart';
 import 'widgets/pending_requests_section.dart';
 import 'widgets/my_units_section.dart';
 import 'widgets/landlord_bottom_nav.dart';
+import '../../units/add_new_unit_screen.dart';
 
 class LandlordHomeScreen extends StatefulWidget {
   const LandlordHomeScreen({super.key});
@@ -83,7 +84,13 @@ class _LandlordHomeScreenState extends State<LandlordHomeScreen> {
                 landlordName: 'Sarah',
                 totalUnits: _totalUnits,
                 openIssues: _openIssues,
-                onAddUnitPressed: () {},
+                onAddUnitPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AddNewUnitScreen(),
+                    ),
+                  );
+                },
                 onProfilePressed: () {},
               ),
               const SizedBox(height: 26),
