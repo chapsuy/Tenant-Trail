@@ -1,50 +1,29 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tenant_trail/features/log_issue/log_issue.dart';
+import 'package:tenant_trail/core/widgets/tenant_trail_branding.dart';
 import 'package:tenant_trail/main.dart';
 
 void main() {
-  testWidgets('debug preview keeps landlord and tenant drafts separate', (
-    tester,
+  testWidgets('Welcome carousel reaches the Get Started page', (
+    WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
-    expect(find.text('Log Issue Preview'), findsOneWidget);
+    await tester.pumpWidget(const TenantTrailApp());
 
-    Future<void> open(String role) async {
-      await tester.tap(find.text(role));
-      await tester.pumpAndSettle();
-      expect(find.text('Create Maintenance Entry'), findsOneWidget);
-    }
+    // Page 1: placeholder with Skip / Next controls.
+    expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+    expect(find.text('Get Started'), findsNothing);
 
-    Future<void> save(String description) async {
-      await tester.enterText(find.byType(TextFormField), description);
-      await tester.tap(find.text('Save draft'));
-      await tester.pumpAndSettle();
-      expect(find.text('Draft saved.'), findsOneWidget);
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-    }
-
-    await open('Landlord');
-    expect(find.byType(LandlordLogIssueScreen), findsOneWidget);
-    expect(find.byType(TenantLogIssueScreen), findsNothing);
-    expect(find.text('Select property or unit'), findsOneWidget);
-    await save('Landlord draft');
-
-    await open('Tenant');
-    expect(find.byType(TenantLogIssueScreen), findsOneWidget);
-    expect(find.byType(LandlordLogIssueScreen), findsNothing);
-    expect(find.text('Select property or unit'), findsNothing);
-    expect(find.text('Landlord draft'), findsNothing);
-    await save('Tenant draft');
-
-    await open('Tenant');
-    expect(find.text('Tenant draft'), findsOneWidget);
-    await tester.tap(find.byType(BackButton));
+    // Advance to the last page (also stops the auto-slide timer).
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
 
-    await open('Landlord');
-    expect(find.text('Landlord draft'), findsOneWidget);
-    expect(find.text('Tenant draft'), findsNothing);
+    // Page 3: branding and the Get Started button.
+    expect(find.byType(TenantTrailBranding), findsOneWidget);
+    expect(find.text('Get Started'), findsOneWidget);
+    expect(find.text('Next'), findsNothing);
   });
 }

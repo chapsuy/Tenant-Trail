@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tenant_trail/features/log_issue/log_issue.dart';
-import 'package:tenant_trail/main.dart';
+import 'package:tenant_trail/dev/main_log_issue_preview.dart';
 
 const _properties = [
   RentalProperty(
@@ -81,7 +81,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 640);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const LogIssuePreviewApp());
     await _tap(tester, 'Landlord');
     const options = [
       ('Low', Icons.arrow_downward_rounded, 0xFFE9EFE7, 0xFF21643D, 0xFF21643D),
@@ -126,7 +126,7 @@ void main() {
   testWidgets(
     'long descriptions scroll and remain editable at 300 characters',
     (tester) async {
-      await tester.pumpWidget(const MyApp());
+      await tester.pumpWidget(const LogIssuePreviewApp());
       await _tap(tester, 'Landlord');
       final field = find.byType(TextFormField);
       await tester.ensureVisible(field);
@@ -384,7 +384,7 @@ void main() {
   testWidgets('app opens the landlord preview and its property selector', (
     tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const LogIssuePreviewApp());
     await _tap(tester, 'Landlord');
     expect(find.byType(LandlordLogIssueScreen), findsOneWidget);
     final label = find.byWidgetPredicate(
