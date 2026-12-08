@@ -1,53 +1,257 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../core/widgets/tenant_trail_branding.dart';
-import 'widgets/auth_progress_trail.dart';
-import 'choose_role_screen.dart';
 
-class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key});
+import '../../backend/models/backend_exception.dart';
+import '../../backend/providers.dart';
+import '../../core/widgets/tenant_trail_branding.dart';
+import '../shell/landlord_shell.dart';
+import '../shell/tenant_shell.dart';
+import 'choose_role_screen.dart';
+import 'tenant_signup_screen.dart';
+import 'widgets/auth_progress_trail.dart';
+
+class AuthScreen extends ConsumerStatefulWidget {
+  const AuthScreen({super.key, this.initialIsSignUp = true});
+
+  final bool initialIsSignUp;
 
   @override
-  State<AuthScreen> createState() => _AuthScreenState();
+  ConsumerState<AuthScreen> createState() => _AuthScreenState();
 }
 
-class _AuthScreenState extends State<AuthScreen> {
+class _AuthScreenState extends ConsumerState<AuthScreen> {
+  final TextEditingController _fullNameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  bool _isSignUp = true;
+  late bool _isSignUp;
   bool _isPasswordVisible = false;
+  bool _isSubmitting = false;
+  String? _errorMessage;
 
   static const Color _green = Color(0xFF3D7A4F);
   static const Color _darkGreen = Color(0xFF236138);
   static const Color _textColor = Color(0xFF615E56);
   static const Color _placeholderColor = Color(0xFF707970);
   static const Color _borderColor = Color(0xFFC0C9BE);
+  static const Color _errorColor = Color(0xFFB3261E);
 
-  void _continue() {
-    if (_isSignUp) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const ChooseRoleScreen(),
+  static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+  @override
+  void initState() {
+    super.initState();
+    _isSignUp = widget.initialIsSignUp;
+  }
+
+  String? _validateInputs() {
+    final fullName = _fullNameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    if (_isSignUp && fullName.isEmpty) {
+      return 'Please enter your full name.';
+    }
+    if (email.isEmpty || !_emailPattern.hasMatch(email)) {
+      return 'Please enter a valid email address.';
+    }
+    if (password.isEmpty) {
+      return 'Please enter your password.';
+    }
+    if (_isSignUp && password.length < 6) {
+      return 'Password must be at least 6 characters long.';
+    }
+    return null;
+  }
+
+  Future<void> _continue() async {
+    if (_isSubmitting) return;
+
+    final validationError = _validateInputs();
+    if (validationError != null) {
+      setState(() => _errorMessage = validationError);
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    final authRepo = ref.read(authRepositoryProvider);
+
+    try {
+      if (_isSignUp) {
+        await authRepo.signUpWithEmail(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+          fullName: _fullNameController.text.trim(),
+        );
+        if (!mounted) return;
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => const ChooseRoleScreen(),
+          ),
+        );
+      } else {
+        await authRepo.signInWithEmail(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+        );
+        final destination = await resolveAuthDestination(authRepo);
+        if (!mounted) return;
+        _navigateToDestination(destination);
+      }
+    } on BackendException catch (error) {
+      if (!mounted) return;
+      setState(() => _errorMessage = error.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Something went wrong. Please try again.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
+
+  void _navigateToDestination(AuthDestination destination) {
+    final Widget nextScreen = switch (destination) {
+      AuthDestination.chooseRole => const ChooseRoleScreen(),
+      AuthDestination.landlordHome => const LandlordShell(),
+      AuthDestination.tenantHome => const TenantShell(),
+      AuthDestination.tenantJoinUnit => const TenantSignupScreen(),
+      AuthDestination.welcome => const AuthScreen(initialIsSignUp: false),
+    };
+
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => nextScreen),
+      (route) => false,
+    );
+  }
+
+  Future<void> _pickDemoUserLogin() async {
+    if (_isSubmitting) return;
+
+    final selectedEmail = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        backgroundColor: const Color(0xFFF1F7F2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: const Text(
+          'Demo Login (Mock Mode)',
+          style: TextStyle(
+            fontFamily: 'Manrope',
+            fontWeight: FontWeight.w800,
+            fontSize: 18,
+            color: _darkGreen,
+          ),
         ),
-      );
-    } else {
+        children: [
+          SimpleDialogOption(
+            onPressed: () =>
+                Navigator.pop(dialogContext, DemoAuthCredentials.landlordEmail),
+            child: const ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                'Landlord — Sarah Jenkins',
+                style: TextStyle(
+                  fontFamily: 'Manrope',
+                  fontWeight: FontWeight.w700,
+                  color: _darkGreen,
+                ),
+              ),
+              subtitle: Text(
+                DemoAuthCredentials.landlordEmail,
+                style: TextStyle(fontFamily: 'Manrope', fontSize: 12),
+              ),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () =>
+                Navigator.pop(dialogContext, DemoAuthCredentials.tenantEmail),
+            child: const ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                'Tenant — Mark Torres (Unit 4B)',
+                style: TextStyle(
+                  fontFamily: 'Manrope',
+                  fontWeight: FontWeight.w700,
+                  color: _darkGreen,
+                ),
+              ),
+              subtitle: Text(
+                DemoAuthCredentials.tenantEmail,
+                style: TextStyle(fontFamily: 'Manrope', fontSize: 12),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (selectedEmail == null || !mounted) return;
+
+    setState(() {
+      _emailController.text = selectedEmail;
+      _passwordController.text = DemoAuthCredentials.password;
+      _errorMessage = null;
+    });
+    await _continue();
+  }
+
+  Future<void> _handleForgotPassword() async {
+    final email = _emailController.text.trim();
+    if (email.isEmpty || !_emailPattern.hasMatch(email)) {
+      setState(() {
+        _errorMessage =
+            'Enter your email address above first to reset your password.';
+      });
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    try {
+      await ref.read(authRepositoryProvider).resetPassword(email);
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Homepage is coming soon.'),
+        SnackBar(
+          content: Text('Password reset instructions sent to $email.'),
         ),
       );
+    } on BackendException catch (error) {
+      if (!mounted) return;
+      setState(() => _errorMessage = error.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Could not send reset email. Please try again.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
     }
   }
 
   void _switchMode(bool isSignUp) {
+    if (_isSubmitting) return;
     setState(() {
       _isSignUp = isSignUp;
+      _errorMessage = null;
     });
   }
 
   @override
   void dispose() {
+    _fullNameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -55,6 +259,8 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isMockMode = ref.watch(appConfigProvider).isMock;
+
     return Scaffold(
       backgroundColor: const Color(0xFFA9D7BE),
       body: SafeArea(
@@ -75,7 +281,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       showTagline: true,
                     ),
                     const SizedBox(height: 20),
-                    _buildAuthCard(),
+                    _buildAuthCard(isMockMode: isMockMode),
                     const SizedBox(height: 18),
                     _buildFooter(),
                     const SizedBox(height: 14),
@@ -90,7 +296,7 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  Widget _buildAuthCard() {
+  Widget _buildAuthCard({required bool isMockMode}) {
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(maxWidth: 350),
@@ -116,15 +322,52 @@ class _AuthScreenState extends State<AuthScreen> {
           _buildSegmentControl(),
           const SizedBox(height: 24),
           _buildFormFields(),
-          const SizedBox(height: 24),
+          if (!_isSignUp) ...[
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _isSubmitting ? null : _handleForgotPassword,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text(
+                  'Forgot password?',
+                  style: TextStyle(
+                    fontFamily: 'Manrope',
+                    fontWeight: FontWeight.w600,
+                    fontSize: 11,
+                    color: _green,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (_errorMessage != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _errorMessage!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'Manrope',
+                fontWeight: FontWeight.w500,
+                fontSize: 12,
+                color: _errorColor,
+              ),
+            ),
+          ],
+          const SizedBox(height: 20),
           SizedBox(
             width: double.infinity,
             height: 58,
             child: ElevatedButton(
-              onPressed: _continue,
+              onPressed: _isSubmitting ? null : _continue,
               style: ElevatedButton.styleFrom(
                 backgroundColor: _green,
                 foregroundColor: Colors.white,
+                disabledBackgroundColor: _green.withValues(alpha: 0.6),
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -134,17 +377,41 @@ class _AuthScreenState extends State<AuthScreen> {
                   borderRadius: BorderRadius.circular(48),
                 ),
               ),
+              child: _isSubmitting
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text(
+                      'Continue',
+                      style: TextStyle(
+                        fontFamily: 'Manrope',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
+            ),
+          ),
+          if (isMockMode && !_isSignUp) ...[
+            const SizedBox(height: 10),
+            TextButton(
+              onPressed: _isSubmitting ? null : _pickDemoUserLogin,
               child: const Text(
-                'Continue',
+                'Use Demo Account',
                 style: TextStyle(
                   fontFamily: 'Manrope',
                   fontWeight: FontWeight.w700,
-                  fontSize: 14,
+                  fontSize: 12,
+                  color: _darkGreen,
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 20),
+          ],
+          const SizedBox(height: 16),
           _buildOrDivider(),
           const SizedBox(height: 20),
           _buildGoogleButton(),
@@ -214,11 +481,23 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget _buildFormFields() {
     return Column(
       children: [
+        if (_isSignUp) ...[
+          _buildInputField(
+            label: 'Full Name',
+            hint: 'Alex Rivera',
+            controller: _fullNameController,
+            keyboardType: TextInputType.name,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+          ),
+          const SizedBox(height: 20),
+        ],
         _buildInputField(
           label: 'Email',
           hint: 'name@example.com',
           controller: _emailController,
           keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: 20),
         _buildInputField(
@@ -226,6 +505,8 @@ class _AuthScreenState extends State<AuthScreen> {
           hint: 'Enter your password',
           controller: _passwordController,
           obscureText: !_isPasswordVisible,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _continue(),
           suffixIcon: IconButton(
             onPressed: () {
               setState(() {
@@ -250,6 +531,9 @@ class _AuthScreenState extends State<AuthScreen> {
     required String hint,
     required TextEditingController controller,
     TextInputType? keyboardType,
+    TextCapitalization textCapitalization = TextCapitalization.none,
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
     bool obscureText = false,
     Widget? suffixIcon,
   }) {
@@ -272,8 +556,17 @@ class _AuthScreenState extends State<AuthScreen> {
           height: 54,
           child: TextField(
             controller: controller,
+            enabled: !_isSubmitting,
             keyboardType: keyboardType,
+            textCapitalization: textCapitalization,
+            textInputAction: textInputAction,
             obscureText: obscureText,
+            onSubmitted: onSubmitted,
+            onChanged: (_) {
+              if (_errorMessage != null) {
+                setState(() => _errorMessage = null);
+              }
+            },
             style: const TextStyle(
               fontFamily: 'Manrope',
               fontWeight: FontWeight.w400,
@@ -300,6 +593,13 @@ class _AuthScreenState extends State<AuthScreen> {
                 borderRadius: BorderRadius.circular(48),
                 borderSide: BorderSide(
                   color: _borderColor.withValues(alpha: 0.4),
+                  width: 1,
+                ),
+              ),
+              disabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(48),
+                borderSide: BorderSide(
+                  color: _borderColor.withValues(alpha: 0.25),
                   width: 1,
                 ),
               ),
@@ -353,13 +653,15 @@ class _AuthScreenState extends State<AuthScreen> {
       width: double.infinity,
       height: 54,
       child: OutlinedButton(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Google sign-in is not available yet.'),
-            ),
-          );
-        },
+        onPressed: _isSubmitting
+            ? null
+            : () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Google sign-in is not available yet.'),
+                  ),
+                );
+              },
         style: OutlinedButton.styleFrom(
           backgroundColor: Colors.white.withValues(alpha: 0.55),
           foregroundColor: _textColor,
@@ -379,12 +681,15 @@ class _AuthScreenState extends State<AuthScreen> {
               height: 20,
             ),
             const SizedBox(width: 10),
-            const Text(
-              'Continue with Google',
-              style: TextStyle(
-                fontFamily: 'Manrope',
-                fontWeight: FontWeight.w600,
-                fontSize: 12,
+            const Flexible(
+              child: Text(
+                'Continue with Google',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Manrope',
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                ),
               ),
             ),
           ],
