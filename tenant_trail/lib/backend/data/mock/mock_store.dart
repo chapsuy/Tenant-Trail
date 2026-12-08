@@ -1,10 +1,30 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 
 import '../../models/enums.dart';
 import '../../models/invite.dart';
+import '../../models/issue.dart';
+import '../../models/issue_photo.dart';
 import '../../models/unit.dart';
 import '../../models/user_profile.dart';
+
+/// Compatibility view of the signed-in user, used by the mock issue
+/// repository. Built from the shared [UserProfile]. Remove once the issue
+/// repository reads [UserProfile] directly.
+class MockUserSession {
+  const MockUserSession({
+    required this.userId,
+    required this.role,
+    required this.fullName,
+    this.avatarUrl,
+  });
+
+  final String userId;
+  final UserRole role;
+  final String fullName;
+  final String? avatarUrl;
+}
 
 class MockUnitMember {
   const MockUnitMember({
@@ -28,16 +48,24 @@ class MockStore {
     Map<String, Unit>? units,
     List<MockUnitMember>? unitMembers,
     Map<String, Invite>? invites,
+    Map<String, Issue>? issues,
+    Map<String, IssuePhoto>? photos,
+    Map<String, Uint8List>? photoBytes,
     int initialIdCounter = 1,
+    int initialTicketCounter = 100,
     Random? random,
-  }) : _currentUserId = initialUserId,
-       profiles = profiles ?? {},
-       passwordsByEmail = passwordsByEmail ?? {},
-       units = units ?? {},
-       unitMembers = List<MockUnitMember>.of(unitMembers ?? const []),
-       invites = invites ?? {},
-       _idCounter = initialIdCounter,
-       _random = random ?? Random();
+  })  : _currentUserId = initialUserId,
+        profiles = profiles ?? {},
+        passwordsByEmail = passwordsByEmail ?? {},
+        units = units ?? {},
+        unitMembers = List<MockUnitMember>.of(unitMembers ?? const []),
+        invites = invites ?? {},
+        issues = issues ?? {},
+        photos = photos ?? {},
+        photoBytes = photoBytes ?? {},
+        _idCounter = initialIdCounter,
+        _ticketCounter = initialTicketCounter,
+        _random = random ?? Random();
 
   static const demoLandlordEmail = 'landlord@tenanttrail.demo';
   static const demoTenantEmail = 'tenant@tenanttrail.demo';
@@ -47,7 +75,9 @@ class MockStore {
   static const demoExpiredCode = '000000';
   static const demoOccupiedUnitCode = '999999';
 
-  factory MockStore.seeded({String? initialUserId}) {
+  /// Pass [initialUserId] to start signed in as that user, or [initialRole]
+  /// to start as the demo landlord / first demo tenant. Neither = signed out.
+  factory MockStore.seeded({String? initialUserId, UserRole? initialRole}) {
     const landlord = UserProfile(
       id: 'user-landlord-1',
       role: UserRole.landlord,
@@ -90,11 +120,13 @@ class MockStore {
     );
 
     final now = DateTime.now().toUtc();
+
     final demoValidInvite = Invite(
       id: 'invite-demo-valid',
       code: demoInviteCode,
       unitId: unit3.id,
-      // Empty email in Mock Mode acts as a wildcard demo code for single-device testing.
+      // Empty email in Mock Mode acts as a wildcard demo code for
+      // single-device testing.
       tenantEmail: '',
       expiresAt: now.add(const Duration(days: 7)),
     );
@@ -120,8 +152,66 @@ class MockStore {
       expiresAt: now.add(const Duration(days: 7)),
     );
 
+    final seededIssues = <String, Issue>{
+      'issue-1': Issue(
+        id: 'issue-1',
+        ticketNo: 'TT-0001',
+        unitId: unit1.id,
+        reportedBy: tenant1.id,
+        title: 'Plumbing: Kitchen sink pipe burst',
+        category: 'Plumbing',
+        urgency: Urgency.high,
+        description: 'Water is leaking steadily under the kitchen sink.',
+        status: IssueStatus.reported,
+        isDraft: false,
+        createdAt: now.subtract(const Duration(hours: 2)),
+        updatedAt: now.subtract(const Duration(hours: 2)),
+        unitNumber: unit1.unitNumber,
+        reporterName: tenant1.fullName,
+      ),
+      'issue-2': Issue(
+        id: 'issue-2',
+        ticketNo: 'TT-0002',
+        unitId: unit2.id,
+        reportedBy: tenant2.id,
+        title: 'Appliances: A/C maintenance check',
+        category: 'Appliances',
+        urgency: Urgency.mid,
+        description: 'Bedroom air conditioner is blowing warm air.',
+        status: IssueStatus.acknowledged,
+        isDraft: false,
+        createdAt: now.subtract(const Duration(hours: 5)),
+        updatedAt: now.subtract(const Duration(hours: 4)),
+        unitNumber: unit2.unitNumber,
+        reporterName: tenant2.fullName,
+      ),
+      'issue-3': Issue(
+        id: 'issue-3',
+        ticketNo: 'TT-0003',
+        unitId: unit1.id,
+        reportedBy: landlord.id,
+        title: 'Electrical: Hallway dimmer switch',
+        category: 'Electrical',
+        urgency: Urgency.low,
+        description: 'Dimmer switch flickers occasionally at night.',
+        status: IssueStatus.resolved,
+        isDraft: false,
+        createdAt: now.subtract(const Duration(days: 3)),
+        updatedAt: now.subtract(const Duration(days: 1)),
+        unitNumber: unit1.unitNumber,
+        reporterName: landlord.fullName,
+      ),
+    };
+
+    final startUserId = initialUserId ??
+        switch (initialRole) {
+          UserRole.landlord => landlord.id,
+          UserRole.tenant => tenant1.id,
+          null => null,
+        };
+
     return MockStore(
-      initialUserId: initialUserId,
+      initialUserId: startUserId,
       profiles: {
         landlord.id: landlord,
         tenant1.id: tenant1,
@@ -143,19 +233,30 @@ class MockStore {
         demoExpiredInvite.id: demoExpiredInvite,
         demoOccupiedInvite.id: demoOccupiedInvite,
       },
+      issues: seededIssues,
+      // Starts above the seeded issue ids (issue-1 .. issue-3).
+      initialIdCounter: 10,
+      initialTicketCounter: 4,
     );
   }
 
+  // ---- Auth, units, invites (from staging) ----
   final Map<String, UserProfile> profiles;
   final Map<String, String> passwordsByEmail;
   final Map<String, Unit> units;
   final List<MockUnitMember> unitMembers;
   final Map<String, Invite> invites;
 
+  // ---- Issues (from log-issue) ----
+  final Map<String, Issue> issues;
+  final Map<String, IssuePhoto> photos;
+  final Map<String, Uint8List> photoBytes;
+
   final StreamController<String?> _authController =
       StreamController<String?>.broadcast();
   final Random _random;
   int _idCounter;
+  int _ticketCounter;
   String? _currentUserId;
 
   String? get currentUserId => _currentUserId;
@@ -182,6 +283,44 @@ class MockStore {
     return null;
   }
 
+  // ---- Compatibility for the issue repository ----
+
+  /// Null when the user has not chosen a role yet.
+  MockUserSession? _sessionFor(UserProfile profile) {
+    final role = profile.role;
+    if (role == null) return null;
+    return MockUserSession(
+      userId: profile.id,
+      role: role,
+      fullName: profile.fullName,
+    );
+  }
+
+  /// The signed-in user. Throws if nobody is signed in or no role is set.
+  MockUserSession get currentUser {
+    final profile = currentProfile;
+    final session = profile == null ? null : _sessionFor(profile);
+    if (session == null) {
+      throw StateError('No signed-in user with a role in MockStore.');
+    }
+    return session;
+  }
+    /// Compatibility for tests and screens that switch the signed-in user.
+  set currentUser(MockUserSession session) {
+    setCurrentUserId(session.userId);
+  }
+
+  Map<String, MockUserSession> get users {
+    final result = <String, MockUserSession>{};
+    for (final profile in profiles.values) {
+      final session = _sessionFor(profile);
+      if (session != null) result[profile.id] = session;
+    }
+    return result;
+  }
+
+  // ---- Units and tenants ----
+
   String? activeUnitIdForTenant(String tenantId) {
     for (final member in unitMembers) {
       if (member.tenantId == tenantId && member.isActive) {
@@ -197,9 +336,55 @@ class MockStore {
     );
   }
 
+  String? currentTenantUnitId() {
+    final user = currentProfile;
+    if (user == null || user.role != UserRole.tenant) return null;
+    return activeUnitIdForTenant(user.id);
+  }
+
+  List<Unit> currentLandlordUnits() {
+    final user = currentProfile;
+    if (user == null || user.role != UserRole.landlord) return const [];
+    return [
+      for (final unit in units.values)
+        if (unit.landlordId == user.id) unit,
+    ];
+  }
+
+  // ---- Access rules for issues ----
+
+  bool canAccessUnit(MockUserSession user, String unitId) {
+    final unit = units[unitId];
+    if (unit == null) return false;
+    return switch (user.role) {
+      UserRole.landlord => unit.landlordId == user.userId,
+      UserRole.tenant => activeUnitIdForTenant(user.userId) == unitId,
+    };
+  }
+
+  /// Drafts are visible only to their author.
+  bool canReadIssue(MockUserSession user, Issue issue) {
+    if (issue.isDraft) {
+      return issue.reportedBy == user.userId;
+    }
+    return canAccessUnit(user, issue.unitId);
+  }
+
+  List<IssuePhoto> photosForIssue(String issueId) => [
+        for (final photo in photos.values)
+          if (photo.issueId == issueId) photo,
+      ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
+  // ---- Id generators ----
+
   String nextId(String prefix) {
     final id = '$prefix-${_idCounter++}';
     return id;
+  }
+
+  String nextTicketNo() {
+    final number = _ticketCounter++;
+    return 'TT-${number.toString().padLeft(4, '0')}';
   }
 
   String generateSixDigitCode() {

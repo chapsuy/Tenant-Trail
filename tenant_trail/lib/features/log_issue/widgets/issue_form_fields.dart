@@ -372,8 +372,6 @@ class IssueDescriptionField extends StatelessWidget {
                     SizedBox(
                       height: 148,
                       child: NotificationListener<ScrollUpdateNotification>(
-                        // The page dismisses the keyboard on drag. Keep
-                        // description drags local to the editor.
                         onNotification: (notification) =>
                             notification.dragDetails != null,
                         child: _input(context, error: error),

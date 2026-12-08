@@ -32,7 +32,6 @@ class _EvidenceCameraScreenState extends State<EvidenceCameraScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // The permission prompt can make the app inactive before initialization.
     if (state == AppLifecycleState.inactive && _camera == null) return;
     final foreground = state == AppLifecycleState.resumed;
     if (foreground == _foreground) return;
@@ -100,9 +99,9 @@ class _EvidenceCameraScreenState extends State<EvidenceCameraScreen>
     try {
       await camera?.dispose();
     } on CameraException {
-      // The platform may have already closed the camera.
+      return;
     } on PlatformException {
-      // Native camera cleanup can fail after the activity has detached.
+      return;
     }
   }
 
@@ -152,7 +151,7 @@ class _EvidenceCameraScreenState extends State<EvidenceCameraScreen>
     try {
       await File(photo.path).delete();
     } on FileSystemException {
-      // The temporary file may have already been removed.
+      return;
     }
   }
 

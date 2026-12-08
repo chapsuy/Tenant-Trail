@@ -61,11 +61,13 @@ class IssueNotice extends StatelessWidget {
     super.key,
     this.isError = false,
     this.compact = false,
+    this.action,
   });
 
   final String message;
   final bool isError;
   final bool compact;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -92,6 +94,10 @@ class IssueNotice extends StatelessWidget {
               style: TextStyle(color: issueText, fontSize: compact ? 12 : 13),
             ),
           ),
+          if (action case final trailing?) ...[
+            const SizedBox(width: 8),
+            trailing,
+          ],
         ],
       ),
     ),
@@ -106,6 +112,8 @@ class IssuePhotos extends StatelessWidget {
     required this.onCamera,
     required this.onRemove,
     required this.busy,
+    this.failedIndices = const {},
+    this.uploadedIndices = const {},
   });
 
   static const maxPhotos = 3;
@@ -115,6 +123,8 @@ class IssuePhotos extends StatelessWidget {
   final VoidCallback onCamera;
   final ValueChanged<int> onRemove;
   final bool busy;
+  final Set<int> failedIndices;
+  final Set<int> uploadedIndices;
 
   @override
   Widget build(BuildContext context) {
@@ -166,6 +176,9 @@ class IssuePhotos extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: issueSage,
                               borderRadius: BorderRadius.circular(12),
+                              border: failedIndices.contains(index)
+                                  ? Border.all(color: issueError, width: 1.5)
+                                  : null,
                             ),
                             child: Stack(
                               children: [
@@ -175,12 +188,56 @@ class IssuePhotos extends StatelessWidget {
                                     child: thumbnails[index],
                                   ),
                                 ),
+                                if (failedIndices.contains(index))
+                                  Positioned(
+                                    left: 6,
+                                    bottom: 6,
+                                    child: Semantics(
+                                      label:
+                                          'Upload failed for evidence photo ${index + 1}',
+                                      child: Container(
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: const BoxDecoration(
+                                          color: issueErrorBackground,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.error_outline,
+                                          size: 16,
+                                          color: issueError,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                else if (uploadedIndices.contains(index))
+                                  Positioned(
+                                    left: 6,
+                                    bottom: 6,
+                                    child: Semantics(
+                                      label:
+                                          'Uploaded evidence photo ${index + 1}',
+                                      child: Container(
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: const BoxDecoration(
+                                          color: issueSage,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.cloud_done_outlined,
+                                          size: 16,
+                                          color: issueGreen,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 Align(
                                   alignment: Alignment.topRight,
                                   child: IconButton(
                                     tooltip:
                                         'Remove evidence photo ${index + 1}',
-                                    onPressed: () => onRemove(index),
+                                    onPressed: busy
+                                        ? null
+                                        : () => onRemove(index),
                                     style: IconButton.styleFrom(
                                       backgroundColor: Colors.white,
                                       disabledBackgroundColor: issueSage,

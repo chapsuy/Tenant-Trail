@@ -49,7 +49,6 @@ class _LogIssueRolePreviewState extends State<LogIssueRolePreview> {
                       loadProperties: widget.loadProperties,
                       initialDraft: _landlordDraft,
                       saveDraft: (draft) async => _landlordDraft = draft,
-                      // The Android picker returns lost files without a role.
                       recoverLostEvidence: false,
                     ),
                   ),
