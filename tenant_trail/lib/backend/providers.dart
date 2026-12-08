@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'config/app_config.dart';
 import 'data/mock/mock_auth_repository.dart';
 import 'data/mock/mock_invite_repository.dart';
+import 'data/mock/mock_profile_repository.dart';
 import 'data/mock/mock_store.dart';
 import 'data/mock/mock_unit_repository.dart';
 import 'data/supabase/supabase_client.dart';
@@ -10,6 +11,7 @@ import 'models/enums.dart';
 import 'models/user_profile.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/invite_repository.dart';
+import 'repositories/profile_repository.dart';
 import 'repositories/unit_repository.dart';
 
 final appConfigProvider = Provider<AppConfig>(
@@ -46,6 +48,13 @@ final inviteRepositoryProvider = Provider<InviteRepository>((ref) {
   return MockInviteRepository(ref.watch(mockStoreProvider));
 });
 
+final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
+  final config = ref.watch(appConfigProvider);
+  if (config.isCloud) {
+    return createSupabaseProfileRepository(config);
+  }
+  return MockProfileRepository(ref.watch(mockStoreProvider));
+});
 
 final authStateProvider = StreamProvider<String?>((ref) async* {
   final authRepo = ref.watch(authRepositoryProvider);
@@ -55,8 +64,8 @@ final authStateProvider = StreamProvider<String?>((ref) async* {
 
 final currentUserProfileProvider = FutureProvider<UserProfile?>((ref) async {
   final authRepo = ref.watch(authRepositoryProvider);
-  final userId = ref.watch(authStateProvider).asData?.value ??
-      authRepo.currentUserId;
+  final userId =
+      ref.watch(authStateProvider).asData?.value ?? authRepo.currentUserId;
   if (userId == null) return null;
   return authRepo.getCurrentProfile();
 });
@@ -82,9 +91,7 @@ Future<AuthDestination> resolveAuthDestination(AuthRepository authRepo) async {
     return AuthDestination.landlordHome;
   }
   final hasUnit = await authRepo.hasActiveUnit();
-  return hasUnit
-      ? AuthDestination.tenantHome
-      : AuthDestination.tenantJoinUnit;
+  return hasUnit ? AuthDestination.tenantHome : AuthDestination.tenantJoinUnit;
 }
 
 /// Demo credentials exposed for Mock Mode UI convenience without importing
