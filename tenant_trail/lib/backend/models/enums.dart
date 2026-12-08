@@ -11,6 +11,14 @@ enum UserRole {
     (role) => role.dbValue == value,
     orElse: () => throw ArgumentError.value(value, 'value', 'Unknown UserRole'),
   );
+
+  static UserRole? tryFromDb(String? value) {
+    if (value == null || value.isEmpty) return null;
+    for (final role in UserRole.values) {
+      if (role.dbValue == value) return role;
+    }
+    return null;
+  }
 }
 
 enum IssueStatus {

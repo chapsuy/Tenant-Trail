@@ -1,24 +1,27 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../backend/models/backend_exception.dart';
+import '../../backend/providers.dart';
 import '../../core/widgets/tenant_trail_branding.dart';
-import 'widgets/auth_progress_trail.dart';
 import '../shell/tenant_shell.dart';
-class TenantSignupScreen extends StatefulWidget {
+import 'auth_screen.dart';
+import 'widgets/auth_progress_trail.dart';
+
+class TenantSignupScreen extends ConsumerStatefulWidget {
   const TenantSignupScreen({super.key});
 
   @override
-  State<TenantSignupScreen> createState() =>
-      _TenantSignupScreenState();
+  ConsumerState<TenantSignupScreen> createState() => _TenantSignupScreenState();
 }
 
-class _TenantSignupScreenState
-    extends State<TenantSignupScreen> {
-  final TextEditingController _codeController =
-      TextEditingController();
-
+class _TenantSignupScreenState extends ConsumerState<TenantSignupScreen> {
+  final TextEditingController _codeController = TextEditingController();
   final FocusNode _codeFocusNode = FocusNode();
 
   String? _errorMessage;
+  bool _isSubmitting = false;
 
   static const Color _background = Color(0xFFA9D7BE);
   static const Color _green = Color(0xFF3D7A4F);
@@ -45,9 +48,10 @@ class _TenantSignupScreenState
     super.dispose();
   }
 
-  // Validate the invitation code.
-  void _joinUnit() {
-    final code = _codeController.text;
+  Future<void> _joinUnit() async {
+    if (_isSubmitting) return;
+
+    final code = _codeController.text.trim();
 
     if (code.length != 6) {
       setState(() {
@@ -61,18 +65,41 @@ class _TenantSignupScreenState
     FocusScope.of(context).unfocus();
 
     setState(() {
+      _isSubmitting = true;
       _errorMessage = null;
     });
 
-    // Placeholder until invite code verification is integrated.
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const TenantShell()),
-      (route) => false,
+    try {
+      await ref.read(inviteRepositoryProvider).redeemCode(code);
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const TenantShell()),
+        (route) => false,
       );
+    } on BackendException catch (error) {
+      if (!mounted) return;
+      setState(() => _errorMessage = error.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Could not verify code. Please try again.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
   }
 
-  // Explain how tenants can obtain an invitation code.
   void _showCodeHelp() {
+    final isMockMode = ref.read(appConfigProvider).isMock;
+    final helpText = isMockMode
+        ? 'Ask your landlord for the 6-digit invitation code for your rental unit.\n\n'
+            'Mock Mode tip: use demo code ${DemoAuthCredentials.validInviteCode} to join Unit 1C.'
+        : 'Ask your landlord for the 6-digit invitation '
+            'code for your rental unit. You will need this '
+            'code to join your unit on Tenant Trail.';
+
     showDialog<void>(
       context: context,
       builder: (context) {
@@ -90,11 +117,9 @@ class _TenantSignupScreenState
               color: _darkGreen,
             ),
           ),
-          content: const Text(
-            'Ask your landlord for the 6-digit invitation '
-            'code for your rental unit. You will need this '
-            'code to join your unit on Tenant Trail.',
-            style: TextStyle(
+          content: Text(
+            helpText,
+            style: const TextStyle(
               fontFamily: 'Manrope',
               fontSize: 14,
               color: _subtitleColor,
@@ -119,6 +144,20 @@ class _TenantSignupScreenState
     );
   }
 
+  Future<void> _handleBack() async {
+    if (_isSubmitting) return;
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+      return;
+    }
+    await ref.read(authRepositoryProvider).signOut();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const AuthScreen(initialIsSignUp: false)),
+      (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -128,7 +167,10 @@ class _TenantSignupScreenState
           builder: (context, constraints) {
             return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
-                24, 20, 24, 24,
+                24,
+                20,
+                24,
+                24,
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
@@ -144,18 +186,15 @@ class _TenantSignupScreenState
                         child: _buildBackButton(),
                       ),
                       const SizedBox(height: 40),
-
                       const TenantTrailBranding(
                         logoSize: 88,
                         showTitle: false,
                         showTagline: false,
                       ),
-
                       const SizedBox(height: 24),
                       _buildHeading(),
                       const SizedBox(height: 32),
                       _buildCodeInput(),
-
                       if (_errorMessage != null) ...[
                         const SizedBox(height: 12),
                         Text(
@@ -168,14 +207,12 @@ class _TenantSignupScreenState
                           ),
                         ),
                       ],
-
                       const SizedBox(height: 32),
                       _buildJoinButton(),
                       const SizedBox(height: 16),
                       _buildHelpLink(),
                       const SizedBox(height: 32),
                       const Spacer(),
-
                       const AuthProgressTrail(
                         currentStep: 3,
                       ),
@@ -192,7 +229,7 @@ class _TenantSignupScreenState
 
   Widget _buildBackButton() {
     return GestureDetector(
-      onTap: () => Navigator.pop(context),
+      onTap: _handleBack,
       child: Container(
         width: 40,
         height: 40,
@@ -254,11 +291,11 @@ class _TenantSignupScreenState
         height: 60,
         child: Stack(
           children: [
-            // A single text field handles typing and pasting.
             Positioned.fill(
               child: TextField(
                 controller: _codeController,
                 focusNode: _codeFocusNode,
+                enabled: !_isSubmitting,
                 keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.done,
                 maxLength: 6,
@@ -282,8 +319,6 @@ class _TenantSignupScreenState
                 onSubmitted: (_) => _joinUnit(),
               ),
             ),
-
-            // Display the six individual code boxes.
             Positioned.fill(
               child: IgnorePointer(
                 child: Row(
@@ -291,8 +326,7 @@ class _TenantSignupScreenState
                     final bool hasDigit = index < code.length;
 
                     final bool isActive =
-                        _codeFocusNode.hasFocus &&
-                        index == code.length;
+                        _codeFocusNode.hasFocus && index == code.length;
 
                     return Expanded(
                       child: Container(
@@ -304,8 +338,7 @@ class _TenantSignupScreenState
                           color: Colors.white.withValues(
                             alpha: 0.7,
                           ),
-                          borderRadius:
-                              BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: _errorMessage != null
                                 ? const Color(0xFFB3261E)
@@ -323,8 +356,7 @@ class _TenantSignupScreenState
                             fontSize: 22,
                             color: hasDigit
                                 ? _darkGreen
-                                : _placeholderColor
-                                    .withValues(alpha: 0.5),
+                                : _placeholderColor.withValues(alpha: 0.5),
                           ),
                         ),
                       ),
@@ -345,23 +377,33 @@ class _TenantSignupScreenState
       constraints: const BoxConstraints(maxWidth: 350),
       height: 58,
       child: ElevatedButton(
-        onPressed: _joinUnit,
+        onPressed: _isSubmitting ? null : _joinUnit,
         style: ElevatedButton.styleFrom(
           backgroundColor: _green,
           foregroundColor: Colors.white,
+          disabledBackgroundColor: _green.withValues(alpha: 0.6),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(48),
           ),
         ),
-        child: const Text(
-          'Join unit',
-          style: TextStyle(
-            fontFamily: 'Manrope',
-            fontWeight: FontWeight.w700,
-            fontSize: 14,
-          ),
-        ),
+        child: _isSubmitting
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: Colors.white,
+                ),
+              )
+            : const Text(
+                'Join unit',
+                style: TextStyle(
+                  fontFamily: 'Manrope',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
+              ),
       ),
     );
   }

@@ -3,6 +3,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../config/app_config.dart';
 import '../../repositories/issue_repository.dart';
 import 'supabase_issue_repository.dart';
+import '../../repositories/auth_repository.dart';
+import '../../repositories/invite_repository.dart';
+import '../../repositories/unit_repository.dart';
+import 'supabase_auth_repository.dart';
+import 'supabase_invite_repository.dart';
+import 'supabase_unit_repository.dart';
 
 Future<SupabaseClient> initializeSupabaseClient(AppConfig config) async {
   config.validateCloudConfig();
@@ -16,4 +22,19 @@ Future<SupabaseClient> initializeSupabaseClient(AppConfig config) async {
 IssueRepository createSupabaseIssueRepository(AppConfig config) {
   config.validateCloudConfig();
   return SupabaseIssueRepository(Supabase.instance.client);
+}
+
+AuthRepository createSupabaseAuthRepository(AppConfig config) {
+  config.validateCloudConfig();
+  return SupabaseAuthRepository(Supabase.instance.client);
+}
+
+UnitRepository createSupabaseUnitRepository(AppConfig config) {
+  config.validateCloudConfig();
+  return SupabaseUnitRepository(Supabase.instance.client);
+}
+
+InviteRepository createSupabaseInviteRepository(AppConfig config) {
+  config.validateCloudConfig();
+  return SupabaseInviteRepository(Supabase.instance.client);
 }

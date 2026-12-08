@@ -14,7 +14,7 @@ import 'package:tenant_trail/backend/repositories/issue_repository.dart';
 import 'package:tenant_trail/features/log_issue/data/evidence_photo_compressor.dart';
 import 'package:tenant_trail/features/log_issue/data/log_issue_repository_adapter.dart';
 import 'package:tenant_trail/features/log_issue/log_issue.dart';
-
+import 'package:tenant_trail/backend/models/user_profile.dart';
 class _ConfigurableMockIssueRepository extends MockIssueRepository {
   _ConfigurableMockIssueRepository(super.store);
 
@@ -807,17 +807,21 @@ void main() {
   testWidgets(
     'tenant without a linked unit sees clear error and does not invent a unit',
     (tester) async {
-      final base = MockStore.seeded(initialRole: UserRole.tenant);
-      const unlinkedTenant = MockUserSession(
-        userId: 'user-tenant-unlinked',
+            final base = MockStore.seeded(initialRole: UserRole.tenant);
+      const unlinkedTenant = UserProfile(
+        id: 'user-tenant-unlinked',
         role: UserRole.tenant,
         fullName: 'Alex Unlinked',
+        email: 'alex.unlinked@tenanttrail.demo',
       );
       final store = MockStore(
-        currentUser: unlinkedTenant,
-        users: {...base.users, unlinkedTenant.userId: unlinkedTenant},
+        initialUserId: unlinkedTenant.id,
+        profiles: {...base.profiles, unlinkedTenant.id: unlinkedTenant},
         units: base.units,
+        unitMembers: base.unitMembers,
         issues: base.issues,
+        initialIdCounter: 10,
+        initialTicketCounter: 4,
       );
       final repository = MockIssueRepository(store);
 

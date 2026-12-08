@@ -149,15 +149,16 @@ void main() {
       expect(repository, isA<MockIssueRepository>());
     });
 
-    test('loadMockLandlordUnits returns >=2 units in mock mode and none in cloud mode', () {
+   test('loadMockLandlordUnits returns >=2 units in mock mode and none in cloud mode', () {
       final mockContainer = ProviderContainer();
       addTearDown(mockContainer.dispose);
+      ensureMockRoleSession(mockContainer, UserRole.landlord);
       final mockUnits = loadMockLandlordUnits(mockContainer);
       expect(mockUnits.length, greaterThanOrEqualTo(2));
       expect(
         mockUnits.map((u) => u.unitId),
         containsAll(['unit-4b', 'unit-12a', 'unit-1c']),
-      );
+  );
 
       final cloudContainer = ProviderContainer(
         overrides: [
