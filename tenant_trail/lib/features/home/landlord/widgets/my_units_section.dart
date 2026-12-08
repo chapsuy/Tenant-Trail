@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 
 class PropertyUnit {
@@ -6,7 +5,7 @@ class PropertyUnit {
   final String name;
   final String address;
   final String imagePath;
-  final int tenantCount;
+  final int? tenantCount;
   final int openIssues;
 
   const PropertyUnit({
@@ -74,10 +73,7 @@ class MyUnitsSection extends StatelessWidget {
             child: const Center(
               child: Text(
                 'No units added yet.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: _darkText,
-                ),
+                style: TextStyle(fontSize: 14, color: _darkText),
               ),
             ),
           )
@@ -87,15 +83,11 @@ class MyUnitsSection extends StatelessWidget {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: units.length,
-              separatorBuilder: (_, _) =>
-                  const SizedBox(width: 14),
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
               itemBuilder: (context, index) {
                 final unit = units[index];
 
-                return _UnitCard(
-                  unit: unit,
-                  onTap: () => onUnitPressed(unit),
-                );
+                return _UnitCard(unit: unit, onTap: () => onUnitPressed(unit));
               },
             ),
           ),
@@ -108,10 +100,7 @@ class _UnitCard extends StatelessWidget {
   final PropertyUnit unit;
   final VoidCallback onTap;
 
-  const _UnitCard({
-    required this.unit,
-    required this.onTap,
-  });
+  const _UnitCard({required this.unit, required this.onTap});
 
   static const Color _darkText = Color(0xFF1E293B);
   static const Color _brandGreen = Color(0xFF236138);
@@ -168,10 +157,7 @@ class _UnitCard extends StatelessWidget {
               unit.address,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey.shade600,
-              ),
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
             ),
 
             const SizedBox(height: 14),
@@ -185,7 +171,7 @@ class _UnitCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  '${unit.tenantCount}',
+                  unit.tenantCount?.toString() ?? '—',
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
