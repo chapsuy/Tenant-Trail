@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+enum UnitFilter { all, withOpenIssues, noOpenIssues }
+
 class PropertyUnit {
   final String id;
   final String name;
@@ -22,12 +24,14 @@ class MyUnitsSection extends StatelessWidget {
   final List<PropertyUnit> units;
   final VoidCallback onFilterPressed;
   final ValueChanged<PropertyUnit> onUnitPressed;
+  final bool isFiltered;
 
   const MyUnitsSection({
     super.key,
     required this.units,
     required this.onFilterPressed,
     required this.onUnitPressed,
+    this.isFiltered = false,
   });
 
   static const Color _darkText = Color(0xFF1E293B);
@@ -50,9 +54,9 @@ class MyUnitsSection extends StatelessWidget {
             ),
             IconButton(
               onPressed: onFilterPressed,
-              icon: const Icon(
+              icon: Icon(
                 Icons.filter_list_rounded,
-                color: _darkText,
+                color: isFiltered ? const Color(0xFF236138) : _darkText,
                 size: 22,
               ),
               tooltip: 'Filter units',
@@ -70,10 +74,12 @@ class MyUnitsSection extends StatelessWidget {
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
             ),
-            child: const Center(
+            child: Center(
               child: Text(
-                'No units added yet.',
-                style: TextStyle(fontSize: 14, color: _darkText),
+                isFiltered
+                    ? 'No units match the selected filter.'
+                    : 'No units added yet.',
+                style: const TextStyle(fontSize: 14, color: _darkText),
               ),
             ),
           )

@@ -8,10 +8,17 @@ import 'widgets/pending_requests_section.dart';
 import 'widgets/my_units_section.dart';
 import '../../units/add_new_unit_screen.dart';
 
-class LandlordHomeScreen extends ConsumerWidget {
+class LandlordHomeScreen extends ConsumerStatefulWidget {
   const LandlordHomeScreen({super.key, this.onProfilePressed});
 
   final VoidCallback? onProfilePressed;
+
+  @override
+  ConsumerState<LandlordHomeScreen> createState() => _LandlordHomeScreenState();
+}
+
+class _LandlordHomeScreenState extends ConsumerState<LandlordHomeScreen> {
+  UnitFilter _selectedFilter = UnitFilter.all;
 
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(landlordHomeProvider);
@@ -71,13 +78,84 @@ class LandlordHomeScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _showUnitFilter(BuildContext context) async {
+    final selected = await showModalBottomSheet<UnitFilter>(
+      context: context,
+      backgroundColor: const Color(0xFFFAF9F6),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Filter Units',
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1E293B),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _buildFilterOption(sheetContext, UnitFilter.all, 'All Units'),
+                _buildFilterOption(
+                  sheetContext,
+                  UnitFilter.withOpenIssues,
+                  'With Open Issues',
+                ),
+                _buildFilterOption(
+                  sheetContext,
+                  UnitFilter.noOpenIssues,
+                  'No Open Issues',
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (!mounted || selected == null) return;
+
+    setState(() {
+      _selectedFilter = selected;
+    });
+  }
+
+  Widget _buildFilterOption(
+    BuildContext context,
+    UnitFilter filter,
+    String label,
+  ) {
+    final isSelected = _selectedFilter == filter;
+
+    return ListTile(
+      title: Text(
+        label,
+        style: TextStyle(
+          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+          color: isSelected ? const Color(0xFF236138) : const Color(0xFF1E293B),
+        ),
+      ),
+      trailing: isSelected
+          ? const Icon(Icons.check_circle_rounded, color: Color(0xFF236138))
+          : null,
+      onTap: () => Navigator.of(context).pop(filter),
+    );
+  }
+
   void _showMessage(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final homeData = ref.watch(landlordHomeProvider);
 
     return Scaffold(
@@ -148,6 +226,17 @@ class LandlordHomeScreen extends ConsumerWidget {
       );
     }).toList();
 
+    final filteredUnits = units.where((unit) {
+      switch (_selectedFilter) {
+        case UnitFilter.all:
+          return true;
+        case UnitFilter.withOpenIssues:
+          return unit.openIssues > 0;
+        case UnitFilter.noOpenIssues:
+          return unit.openIssues == 0;
+      }
+    }).toList();
+
     final pendingRequests = data.pendingRequests
         .map((issue) => _toMaintenanceRequest(issue, data))
         .toList();
@@ -160,7 +249,7 @@ class LandlordHomeScreen extends ConsumerWidget {
           totalUnits: data.totalUnits,
           openIssues: data.openIssues,
           onAddUnitPressed: () => _openAddUnit(context, ref),
-          onProfilePressed: onProfilePressed ?? () {},
+          onProfilePressed: widget.onProfilePressed ?? () {},
         ),
         const SizedBox(height: 26),
         Padding(
@@ -185,10 +274,9 @@ class LandlordHomeScreen extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: MyUnitsSection(
-            units: units,
-            onFilterPressed: () {
-              _showMessage(context, 'Unit filtering is coming soon.');
-            },
+            units: filteredUnits,
+            isFiltered: _selectedFilter != UnitFilter.all,
+            onFilterPressed: () => _showUnitFilter(context),
             onUnitPressed: (unit) {
               _showMessage(context, '${unit.name} details are coming soon.');
             },
