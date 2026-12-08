@@ -8,8 +8,8 @@ class ResidenceCard extends StatelessWidget {
 
   const ResidenceCard({
     super.key,
-    this.unitName = 'Unit 4B - Main Living Area',
-    this.address = 'Greenwood Heights, NY',
+    required this.unitName,
+    required this.address,
   });
 
   @override
@@ -81,7 +81,7 @@ class ResidenceCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
-              // Image with "Premium Lease" badge
+              // Residence image with active tenancy badge
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: SizedBox(
@@ -124,7 +124,7 @@ class ResidenceCard extends StatelessWidget {
                                 ),
                               ),
                               child: const Text(
-                                'Premium Lease',
+                                'Active Tenancy',
                                 style: TextStyle(
                                   fontFamily: 'Manrope',
                                   fontWeight: FontWeight.w600,

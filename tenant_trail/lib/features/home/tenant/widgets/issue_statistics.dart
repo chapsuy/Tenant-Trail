@@ -8,8 +8,8 @@ class IssueStatistics extends StatelessWidget {
 
   const IssueStatistics({
     super.key,
-    this.resolvedCount = 5,
-    this.openCount = 1,
+    required this.resolvedCount,
+    required this.openCount,
   });
 
   @override
@@ -28,7 +28,7 @@ class IssueStatistics extends StatelessWidget {
         Expanded(
           child: _StatisticCard(
             count: openCount.toString(),
-            label: 'Open Issue',
+            label: 'Open Issues',
             icon: Icons.error_outline_rounded,
             color: const Color(0xFF973600),
           ),
@@ -77,11 +77,7 @@ class _StatisticCard extends StatelessWidget {
                   color: color.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: color,
-                ),
+                child: Icon(icon, size: 20, color: color),
               ),
               const SizedBox(width: 10),
               Expanded(
