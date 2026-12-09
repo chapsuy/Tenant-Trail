@@ -8,7 +8,9 @@ import '../../models/issue.dart';
 import '../../models/issue_photo.dart';
 import '../../models/unit.dart';
 import '../../models/user_profile.dart';
-
+import '../../models/issue_event.dart';
+import '../../models/issue_note.dart';
+import '../../models/issue_schedule.dart';
 /// Compatibility view of the signed-in user, used by the mock issue
 /// repository. Built from the shared [UserProfile]. Remove once the issue
 /// repository reads [UserProfile] directly.
@@ -51,6 +53,9 @@ class MockStore {
     Map<String, Issue>? issues,
     Map<String, IssuePhoto>? photos,
     Map<String, Uint8List>? photoBytes,
+    Map<String, IssueEvent>? events,
+    Map<String, IssueNote>? notes,
+    Map<String, IssueSchedule>? schedules,
     int initialIdCounter = 1,
     int initialTicketCounter = 100,
     Random? random,
@@ -63,6 +68,9 @@ class MockStore {
         issues = issues ?? {},
         photos = photos ?? {},
         photoBytes = photoBytes ?? {},
+        events = events ?? {},
+        notes = notes ?? {},
+        schedules = schedules ?? {},
         _idCounter = initialIdCounter,
         _ticketCounter = initialTicketCounter,
         _random = random ?? Random();
@@ -203,6 +211,97 @@ class MockStore {
       ),
     };
 
+     IssueEvent seedEvent(
+      String id,
+      String issueId,
+      IssueEventType type,
+      UserProfile actor,
+      DateTime at,
+    ) =>
+        IssueEvent(
+          id: id,
+          issueId: issueId,
+          type: type,
+          actorId: actor.id,
+          actorName: actor.fullName,
+          actorRole: actor.role,
+          createdAt: at,
+        );
+
+    DateTime ago(Duration d) => now.subtract(d);
+
+    final seededEvents = <String, IssueEvent>{
+      for (final e in [
+        // issue-1: reported, waiting for the landlord.
+        seedEvent('event-seed-1', 'issue-1', IssueEventType.reported,
+            tenant1, ago(const Duration(hours: 2))),
+        // issue-2: acknowledged.
+        seedEvent('event-seed-2', 'issue-2', IssueEventType.reported,
+            tenant2, ago(const Duration(hours: 5))),
+        seedEvent('event-seed-3', 'issue-2', IssueEventType.acknowledged,
+            landlord, ago(const Duration(hours: 4))),
+        // issue-3: went through the full trail and is resolved.
+        seedEvent('event-seed-4', 'issue-3', IssueEventType.reported,
+            landlord, ago(const Duration(days: 3))),
+        seedEvent('event-seed-5', 'issue-3', IssueEventType.acknowledged,
+            landlord, ago(const Duration(days: 2, hours: 23))),
+        seedEvent('event-seed-6', 'issue-3', IssueEventType.scheduled,
+            landlord, ago(const Duration(days: 2, hours: 20))),
+        seedEvent('event-seed-7', 'issue-3', IssueEventType.scheduleConfirmed,
+            tenant1, ago(const Duration(days: 2, hours: 18))),
+        seedEvent('event-seed-8', 'issue-3', IssueEventType.inProgress,
+            tenant1, ago(const Duration(days: 2, hours: 18))),
+        seedEvent('event-seed-9', 'issue-3', IssueEventType.resolved,
+            landlord, ago(const Duration(days: 1))),
+      ])
+        e.id: e,
+    };
+
+    final seededNotes = <String, IssueNote>{
+      for (final n in [
+        IssueNote(
+          id: 'note-seed-1',
+          issueId: 'issue-2',
+          authorId: tenant2.id,
+          authorName: tenant2.fullName,
+          authorRole: UserRole.tenant,
+          body: 'It only blows warm air in the afternoon.',
+          createdAt: ago(const Duration(hours: 4, minutes: 40)),
+        ),
+        IssueNote(
+          id: 'note-seed-2',
+          issueId: 'issue-2',
+          authorId: landlord.id,
+          authorName: landlord.fullName,
+          authorRole: UserRole.landlord,
+          body: 'Thanks, I will find a technician and send a time.',
+          createdAt: ago(const Duration(hours: 4)),
+        ),
+        IssueNote(
+          id: 'note-seed-3',
+          issueId: 'issue-3',
+          authorId: landlord.id,
+          authorName: landlord.fullName,
+          authorRole: UserRole.landlord,
+          body: 'Replaced the dimmer switch. Please tell me if it flickers again.',
+          createdAt: ago(const Duration(days: 1, hours: 1)),
+        ),
+      ])
+        n.id: n,
+    };
+
+    final seededSchedules = <String, IssueSchedule>{
+      'issue-3': IssueSchedule(
+        id: 'schedule-seed-1',
+        issueId: 'issue-3',
+        startsAt: ago(const Duration(days: 2)),
+        endsAt: ago(const Duration(days: 1, hours: 22)),
+        proposedBy: landlord.id,
+        status: ScheduleStatus.confirmed,
+        updatedAt: ago(const Duration(days: 2, hours: 18)),
+      ),
+    };
+
     final startUserId = initialUserId ??
         switch (initialRole) {
           UserRole.landlord => landlord.id,
@@ -234,6 +333,9 @@ class MockStore {
         demoOccupiedInvite.id: demoOccupiedInvite,
       },
       issues: seededIssues,
+      events: seededEvents,
+      notes: seededNotes,
+      schedules: seededSchedules,
       // Starts above the seeded issue ids (issue-1 .. issue-3).
       initialIdCounter: 10,
       initialTicketCounter: 4,
@@ -251,6 +353,21 @@ class MockStore {
   final Map<String, Issue> issues;
   final Map<String, IssuePhoto> photos;
   final Map<String, Uint8List> photoBytes;
+   final Map<String, IssueEvent> events;
+  final Map<String, IssueNote> notes;
+
+  /// One schedule per issue, keyed by issue id.
+  final Map<String, IssueSchedule> schedules;
+
+  final StreamController<String> _noteChanges =
+      StreamController<String>.broadcast();
+
+  /// Emits the issue id whenever a note is added to it.
+  Stream<String> get noteChanges => _noteChanges.stream;
+
+  void notifyNotesChanged(String issueId) {
+    if (!_noteChanges.isClosed) _noteChanges.add(issueId);
+  }
 
   final StreamController<String?> _authController =
       StreamController<String?>.broadcast();
@@ -375,6 +492,38 @@ class MockStore {
           if (photo.issueId == issueId) photo,
       ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
+     /// Oldest first, like the History trail.
+  List<IssueEvent> eventsForIssue(String issueId) => [
+        for (final event in events.values)
+          if (event.issueId == issueId) event,
+      ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
+  List<IssueNote> notesForIssue(String issueId) => [
+        for (final note in notes.values)
+          if (note.issueId == issueId) note,
+      ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
+  IssueEvent addEvent(
+    String issueId,
+    IssueEventType type,
+    String? actorId, {
+    String? message,
+  }) {
+    final actor = actorId == null ? null : profiles[actorId];
+    final event = IssueEvent(
+      id: nextId('event'),
+      issueId: issueId,
+      type: type,
+      actorId: actorId,
+      actorName: actor?.fullName,
+      actorRole: actor?.role,
+      message: message,
+      createdAt: DateTime.now().toUtc(),
+    );
+    events[event.id] = event;
+    return event;
+  }   
+
   // ---- Id generators ----
 
   String nextId(String prefix) {
@@ -400,5 +549,6 @@ class MockStore {
 
   void dispose() {
     _authController.close();
+    _noteChanges.close();
   }
 }

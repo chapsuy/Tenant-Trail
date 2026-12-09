@@ -14,6 +14,11 @@ import 'repositories/invite_repository.dart';
 import 'repositories/issue_repository.dart';
 import 'repositories/unit_repository.dart';
 
+import 'data/mock/mock_issue_detail_repository.dart';
+import 'repositories/issue_detail_repository.dart';
+
+
+
 final appConfigProvider = Provider<AppConfig>(
   (ref) => AppConfig.fromEnvironment(),
 );
@@ -55,6 +60,16 @@ final issueRepositoryProvider = Provider<IssueRepository>((ref) {
   }
   return MockIssueRepository(ref.watch(mockStoreProvider));
 });
+
+final issueDetailRepositoryProvider = Provider<IssueDetailRepository>((ref) {
+  final config = ref.watch(appConfigProvider);
+  if (config.isCloud) {
+    // Step 6 replaces this with createSupabaseIssueDetailRepository(config).
+    throw UnimplementedError('Supabase issue detail repository comes in step 6.');
+  }
+  return MockIssueDetailRepository(ref.watch(mockStoreProvider));
+});
+
 
 final authStateProvider = StreamProvider<String?>((ref) async* {
   final authRepo = ref.watch(authRepositoryProvider);
