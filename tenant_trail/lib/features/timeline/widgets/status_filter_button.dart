@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import '../models/timeline_issue.dart';
-import '../theme/timeline_colors.dart';
+import '../../../backend/models/enums.dart';
+import '../../../core/theme/timeline_colors.dart';
 
 /// The filter icon in the header. `selected == null` means "All".
 class StatusFilterButton extends StatelessWidget {

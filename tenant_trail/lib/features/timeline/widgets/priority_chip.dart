@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
-import '../models/timeline_issue.dart';
+import '../../../backend/models/enums.dart';
+import '../../../core/theme/timeline_styles.dart';
 
 class PriorityChip extends StatelessWidget {
   const PriorityChip(this.priority, {super.key});
-  final IssuePriority priority;
+  final Urgency priority;
 
   @override
   Widget build(BuildContext context) {
-    final isHigh = priority == IssuePriority.high;
+    final isHigh = priority == Urgency.high;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(

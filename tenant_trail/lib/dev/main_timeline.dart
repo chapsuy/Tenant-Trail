@@ -2,81 +2,51 @@
 // the real shell:
 //   flutter run -t lib/dev/main_timeline.dart
 //
+// It runs in Mock Mode and signs in as the demo landlord or the demo tenant.
 // The bottom nav here is a PLACEHOLDER for previewing only.
 // The real nav bar and role switching belong to the shell owner.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../backend/models/enums.dart';
+import '../backend/providers.dart';
+
+import '../features/issue_details/open_issue_details.dart';
 import '../features/timeline/timeline.dart';
 
-void main() => runApp(const _Preview());
+void main() => runApp(const ProviderScope(child: _Preview()));
 
-class _Preview extends StatefulWidget {
+class _Preview extends ConsumerStatefulWidget {
   const _Preview();
 
   @override
-  State<_Preview> createState() => _PreviewState();
+  ConsumerState<_Preview> createState() => _PreviewState();
 }
 
-class _PreviewState extends State<_Preview> {
-  final _navKey = GlobalKey<NavigatorState>();
+class _PreviewState extends ConsumerState<_Preview> {
   bool _landlord = true;
-  late List<TimelineIssue> _landlordIssues;
-  late List<TimelineIssue> _tenantIssues;
+
+  // Keeps edited details for the session (temporary, until step 8).
+
 
   @override
   void initState() {
     super.initState();
-    _landlordIssues = List.of(mockLandlordIssues);
-    _tenantIssues = List.of(mockTenantIssues);
+    ensureMockRoleSession(ref.container, UserRole.landlord);
   }
 
-  // Timeline card tapped -> open Issue Details.
-  void _openDetails(TimelineIssue issue) {
-    _navKey.currentState!.push(
-      MaterialPageRoute(
-        builder: (_) => IssueDetailsScreen(
-          role: _landlord ? DetailRole.landlord : DetailRole.tenant,
-          detail: mockIssueDetail(
-            id: issue.id,
-            title: issue.title,
-            unit: issue.unit,
-            status: DetailStatus.values.byName(issue.status.name),
-            urgency: DetailUrgency.values.byName(issue.priority.name),
-            createdAt: issue.createdAt,
-            reporterName: issue.tenantName,
-          ),
-          onChanged: _syncStatus,
-        ),
-      ),
+  void _setLandlord(bool value) {
+    // Sign in as the other demo user first, so the new screen loads their data.
+    ensureMockRoleSession(
+      ref.container,
+      value ? UserRole.landlord : UserRole.tenant,
     );
-  }
-
-  // Details changed -> update the status shown on the timeline card.
-  void _syncStatus(IssueDetail d) {
-    List<TimelineIssue> sync(List<TimelineIssue> list) => [
-          for (final i in list)
-            i.id == d.id
-                ? TimelineIssue(
-                    id: i.id,
-                    title: i.title,
-                    unit: i.unit,
-                    tenantName: i.tenantName,
-                    status: IssueStatus.values.byName(d.status.name),
-                    priority: i.priority,
-                    createdAt: i.createdAt,
-                  )
-                : i,
-        ];
-
-    setState(() {
-      _landlordIssues = sync(_landlordIssues);
-      _tenantIssues = sync(_tenantIssues);
-    });
+    setState(() => _landlord = value);
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      navigatorKey: _navKey,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(useMaterial3: true),
       home: Scaffold(
@@ -88,36 +58,44 @@ class _PreviewState extends State<_Preview> {
             style: const TextStyle(fontSize: 13),
           ),
           actions: [
-            Switch(
-              value: _landlord,
-              onChanged: (v) => setState(() => _landlord = v),
-            ),
+            Switch(value: _landlord, onChanged: _setLandlord),
             const SizedBox(width: 8),
           ],
         ),
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: _landlord
-                  ? LandlordTimelineScreen(
-                      issues: _landlordIssues,
-                      onIssueTap: _openDetails,
-                    )
-                  : TenantTimelineScreen(
-                      issues: _tenantIssues,
-                      onIssueTap: _openDetails,
-                    ),
-            ),
-            const Positioned(
-              left: 16,
-              right: 16,
-              bottom: 16,
-              child: SafeArea(
-                top: false,
-                child: _PreviewBottomNav(selected: 1),
+        // Builder gives a context below the MaterialApp's Navigator.
+        body: Builder(
+          builder: (context) => Stack(
+            children: [
+              Positioned.fill(
+                child: _landlord
+                    ? LandlordTimelineScreen(
+                        onIssueTap: (issue) => openIssueDetails(
+                          context: context,
+                          issueId: issue.id,
+                          role: UserRole.landlord,
+                          
+                        ),
+                      )
+                    : TenantTimelineScreen(
+                        onIssueTap: (issue) => openIssueDetails(
+                          context: context,
+                          issueId: issue.id,
+                          role: UserRole.tenant,
+                          
+                        ),
+                      ),
               ),
-            ),
-          ],
+              const Positioned(
+                left: 16,
+                right: 16,
+                bottom: 16,
+                child: SafeArea(
+                  top: false,
+                  child: _PreviewBottomNav(selected: 1),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

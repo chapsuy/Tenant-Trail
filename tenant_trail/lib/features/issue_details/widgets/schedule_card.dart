@@ -1,22 +1,32 @@
 import 'package:material_ui/material_ui.dart';
-import '../models/issue_detail.dart';
-import '../theme/issue_details_colors.dart';
+
+import '../../../backend/models/issue_schedule.dart';
+import '../../../core/theme/issue_details_colors.dart';
+import '../utils/detail_format.dart';
 
 class ScheduleCard extends StatelessWidget {
   const ScheduleCard({
     super.key,
     required this.schedule,
+    required this.statusText,
     required this.canRespond,
     required this.onConfirm,
     required this.onReschedule,
+    this.busy = false,
   });
 
   final IssueSchedule schedule;
+
+  /// Line under the time, e.g. "Proposed by the landlord".
+  final String statusText;
 
   /// Show the Confirm / Request reschedule buttons.
   final bool canRespond;
   final VoidCallback onConfirm;
   final VoidCallback onReschedule;
+
+  /// Disables the buttons while an action is running.
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +73,7 @@ class ScheduleCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        fmtRange(schedule.start, schedule.end),
+                        fmtRange(schedule.startsAt, schedule.endsAt),
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -71,9 +81,7 @@ class ScheduleCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        schedule.confirmed
-                            ? 'Confirmed by Tenant'
-                            : 'Proposed by ${schedule.proposedBy}',
+                        statusText,
                         style: const TextStyle(
                           fontSize: 11,
                           color: DetailColors.tertiary,
@@ -85,13 +93,13 @@ class ScheduleCard extends StatelessWidget {
               ],
             ),
           ),
-          if (canRespond && !schedule.confirmed) ...[
+          if (canRespond) ...[
             const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
                   child: FilledButton(
-                    onPressed: onConfirm,
+                    onPressed: busy ? null : onConfirm,
                     style: FilledButton.styleFrom(
                       backgroundColor: DetailColors.primaryDark,
                       shape: RoundedRectangleBorder(
@@ -108,7 +116,7 @@ class ScheduleCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: onReschedule,
+                    onPressed: busy ? null : onReschedule,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: DetailColors.neutral,
                       side: const BorderSide(color: DetailColors.line),

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../backend/models/enums.dart';
+
 /// Local colors for the issue details feature (from the design system).
 /// Replace with the shared theme once it exists.
 class DetailColors {
@@ -22,4 +24,24 @@ class DetailColors {
   static const low = Color(0xFF6B7280);
   static const mid = Color(0xFFE08A00);
   static const high = Color(0xFFD64545);
+}
+
+/// Colors for the shared enums, so the details screens do not need their own.
+extension DetailStatusColors on IssueStatus {
+  Color get detailColor => switch (this) {
+        IssueStatus.reported => DetailColors.reported,
+        IssueStatus.acknowledged => DetailColors.acknowledged,
+        IssueStatus.scheduled => DetailColors.acknowledged,
+        IssueStatus.inProgress => DetailColors.inProgress,
+        IssueStatus.resolved => DetailColors.resolved,
+        IssueStatus.declined => DetailColors.tertiary,
+      };
+}
+
+extension DetailUrgencyColors on Urgency {
+  Color get detailColor => switch (this) {
+        Urgency.low => DetailColors.low,
+        Urgency.mid => DetailColors.mid,
+        Urgency.high => DetailColors.high,
+      };
 }

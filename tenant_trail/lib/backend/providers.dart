@@ -16,6 +16,11 @@ import 'repositories/issue_repository.dart';
 import 'repositories/profile_repository.dart';
 import 'repositories/unit_repository.dart';
 
+import 'data/mock/mock_issue_detail_repository.dart';
+import 'repositories/issue_detail_repository.dart';
+
+
+
 final appConfigProvider = Provider<AppConfig>(
   (ref) => AppConfig.fromEnvironment(),
 );
@@ -57,6 +62,18 @@ final issueRepositoryProvider = Provider<IssueRepository>((ref) {
   }
   return MockIssueRepository(ref.watch(mockStoreProvider));
 });
+
+final issueDetailRepositoryProvider = Provider<IssueDetailRepository>((ref) {
+  final config = ref.watch(appConfigProvider);
+  if (config.isCloud) {
+    return createSupabaseIssueDetailRepository(
+      config,
+      ref.watch(issueRepositoryProvider),
+    );
+  }
+  return MockIssueDetailRepository(ref.watch(mockStoreProvider));
+});
+
 
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
   final config = ref.watch(appConfigProvider);

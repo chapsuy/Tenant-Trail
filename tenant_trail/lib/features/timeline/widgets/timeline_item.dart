@@ -1,6 +1,11 @@
 import 'package:material_ui/material_ui.dart';
-import '../models/timeline_issue.dart';
-import '../theme/timeline_colors.dart';
+
+import '../../../backend/models/enums.dart';
+import '../../../backend/models/issue.dart';
+import '../../../core/theme/timeline_colors.dart';
+import '../../../core/theme/timeline_styles.dart';
+import '../models/timeline_role.dart';
+import '../utils/timeline_format.dart';
 import 'priority_chip.dart';
 import 'status_chip.dart';
 
@@ -14,7 +19,7 @@ class TimelineItem extends StatelessWidget {
     this.onTap,
   });
 
-  final TimelineIssue issue;
+  final Issue issue;
   final TimelineRole role;
   final bool isLast;
   final VoidCallback? onTap;
@@ -49,7 +54,7 @@ class TimelineItem extends StatelessWidget {
     );
   }
 
-  // Landlord: tenant avatar (initials until real photos exist).
+  // Landlord: reporter initials (until real photos are shown).
   Widget _avatarNode() => Container(
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
@@ -60,7 +65,7 @@ class TimelineItem extends StatelessWidget {
           radius: 15,
           backgroundColor: TimelineColors.primary.withAlpha(40),
           child: Text(
-            issue.tenantInitials,
+            initialsOf(issue.reporterName),
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -91,8 +96,10 @@ class TimelineItem extends StatelessWidget {
   }
 
   Widget _card() {
-    // Landlord: "2 hours ago • Unit 4B". Tenant: time only.
-    final meta = '${issue.timeAgo} • ${issue.unit}';
+    final unit = issue.unitNumber;
+    final meta = (unit == null || unit.isEmpty)
+        ? timeAgo(issue.createdAt)
+        : '${timeAgo(issue.createdAt)} • $unit';
 
     return Material(
       color: TimelineColors.card,
@@ -132,7 +139,7 @@ class TimelineItem extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              PriorityChip(issue.priority),
+              PriorityChip(issue.urgency),
             ],
           ),
         ),

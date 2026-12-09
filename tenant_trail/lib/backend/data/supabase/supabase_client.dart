@@ -12,6 +12,9 @@ import 'supabase_issue_repository.dart';
 import 'supabase_profile_repository.dart';
 import 'supabase_unit_repository.dart';
 
+import '../../repositories/issue_detail_repository.dart';
+import 'supabase_issue_detail_repository.dart';
+
 Future<SupabaseClient> initializeSupabaseClient(AppConfig config) async {
   config.validateCloudConfig();
   await Supabase.initialize(
@@ -24,6 +27,14 @@ Future<SupabaseClient> initializeSupabaseClient(AppConfig config) async {
 IssueRepository createSupabaseIssueRepository(AppConfig config) {
   config.validateCloudConfig();
   return SupabaseIssueRepository(Supabase.instance.client);
+}
+
+IssueDetailRepository createSupabaseIssueDetailRepository(
+  AppConfig config,
+  IssueRepository issues,
+) {
+  config.validateCloudConfig();
+  return SupabaseIssueDetailRepository(Supabase.instance.client, issues);
 }
 
 AuthRepository createSupabaseAuthRepository(AppConfig config) {

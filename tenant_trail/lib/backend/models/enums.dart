@@ -56,3 +56,48 @@ enum Urgency {
     orElse: () => throw ArgumentError.value(value, 'value', 'Unknown Urgency'),
   );
 }
+
+enum IssueEventType {
+  reported('reported', 'Issue Reported'),
+  acknowledged('acknowledged', 'Acknowledged'),
+  responsibilityConfirmed(
+    'responsibility_confirmed',
+    'Responsibility Confirmed',
+  ),
+  scheduled('scheduled', 'Scheduled'),
+  scheduleConfirmed('schedule_confirmed', 'Schedule Confirmed'),
+  rescheduleRequested('reschedule_requested', 'Reschedule Requested'),
+  inProgress('in_progress', 'In Progress'),
+  resolved('resolved', 'Resolved'),
+  declined('declined', 'Declined');
+
+  const IssueEventType(this.dbValue, this.label);
+
+  final String dbValue;
+  final String label;
+
+  static IssueEventType fromDb(String value) =>
+      IssueEventType.values.firstWhere(
+        (type) => type.dbValue == value,
+        orElse: () =>
+            throw ArgumentError.value(value, 'value', 'Unknown IssueEventType'),
+      );
+}
+
+enum ScheduleStatus {
+  proposed('proposed', 'Proposed'),
+  confirmed('confirmed', 'Confirmed'),
+  rescheduleRequested('reschedule_requested', 'Reschedule Requested');
+
+  const ScheduleStatus(this.dbValue, this.label);
+
+  final String dbValue;
+  final String label;
+
+  static ScheduleStatus fromDb(String value) =>
+      ScheduleStatus.values.firstWhere(
+        (status) => status.dbValue == value,
+        orElse: () =>
+            throw ArgumentError.value(value, 'value', 'Unknown ScheduleStatus'),
+      );
+}
