@@ -1,15 +1,17 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/app_bottom_nav.dart';
 import '../auth/auth_screen.dart';
 import '../home/tenant/tenant_home_screen.dart';
+
+import '../issue_details/open_issue_details.dart';
 import '../log_issue/log_issue.dart';
-import '../timeline/tenant_timeline_screen.dart';
-import '../timeline/data/mock_timeline_issues.dart';
-import '../timeline/issue_details/models/issue_detail.dart';
-import '../timeline/issue_details/open_issue_details.dart';
-import '../timeline/models/timeline_issue.dart';
 import '../profile/tenant/tenant_profile_screen.dart';
+import '../timeline/state/timeline_controller.dart';
+import '../timeline/tenant_timeline_screen.dart';
+
+import '../../backend/models/enums.dart';
 class TenantShell extends StatefulWidget {
   const TenantShell({super.key});
 
@@ -19,13 +21,20 @@ class TenantShell extends StatefulWidget {
 
 class _TenantShellState extends State<TenantShell> {
   int _index = 0;
-  final List<TimelineIssue> _issues = List.of(mockTenantIssues);
-  final Map<String, IssueDetail> _details = {};
+ 
 
-  void _openLogIssue() {
-    Navigator.of(context).push(
+  /// The timeline sits in an IndexedStack, so it does not reload by itself.
+  void _refreshTimeline() {
+    ProviderScope.containerOf(context, listen: false)
+        .read(timelineControllerProvider.notifier)
+        .refresh();
+  }
+
+  Future<void> _openLogIssue() async {
+    await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const TenantLogIssueScreen()),
     );
+    if (mounted) _refreshTimeline();
   }
 
   void _logout() {
@@ -43,27 +52,23 @@ class _TenantShellState extends State<TenantShell> {
         children: [
           const TenantHomeScreen(),
           TenantTimelineScreen(
-              issues: _issues,
-              onIssueTap: (issue) => openIssueDetails(
-                context: context,
-                issue: issue,
-                role: DetailRole.tenant,
-                cache: _details,
-                onStatusChanged: (updated) => setState(() {
-                  final i = _issues.indexWhere((x) => x.id == updated.id);
-                  if (i != -1) _issues[i] = updated;
-                }),
-              ),
-            ),
+          onIssueTap: (issue) => openIssueDetails(
+            context: context,
+            issueId: issue.id,
+            role: UserRole.landlord,
+          ),
+          ),
           TenantProfileScreen(onLogout: _logout),
         ],
       ),
       bottomNavigationBar: AppBottomNav(
         currentIndex: _index,
-        onTabSelected: (i) => setState(() => _index = i),
+        onTabSelected: (i) {
+          setState(() => _index = i);
+          if (i == 1) _refreshTimeline();
+        },
         onLogIssuePressed: _openLogIssue,
       ),
     );
   }
 }
-

@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
-import '../models/issue_detail.dart';
-import '../theme/issue_details_colors.dart';
+
+import '../../../backend/models/issue_note.dart';
+import '../../../core/theme/issue_details_colors.dart';
+import '../utils/detail_format.dart';
 
 class NotesTab extends StatefulWidget {
   const NotesTab({super.key, required this.notes, required this.onAdd});
 
   final List<IssueNote> notes;
-  final ValueChanged<String> onAdd;
+
+  /// Returns true when the note was saved, so the field is cleared only then.
+  final Future<bool> Function(String text) onAdd;
 
   @override
   State<NotesTab> createState() => _NotesTabState();
@@ -14,12 +18,16 @@ class NotesTab extends StatefulWidget {
 
 class _NotesTabState extends State<NotesTab> {
   final _controller = TextEditingController();
+  bool _sending = false;
 
-  void _send() {
+  Future<void> _send() async {
     final text = _controller.text.trim();
-    if (text.isEmpty) return;
-    widget.onAdd(text);
-    _controller.clear();
+    if (text.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    final saved = await widget.onAdd(text);
+    if (!mounted) return;
+    setState(() => _sending = false);
+    if (saved) _controller.clear();
   }
 
   @override
@@ -54,7 +62,7 @@ class _NotesTabState extends State<NotesTab> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        note.author,
+                        note.authorName ?? 'Unknown',
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -74,7 +82,7 @@ class _NotesTabState extends State<NotesTab> {
                 Padding(
                   padding: const EdgeInsets.only(left: 15, top: 4),
                   child: Text(
-                    note.text,
+                    note.body,
                     style: const TextStyle(
                       fontSize: 13,
                       color: DetailColors.neutral,
@@ -94,7 +102,7 @@ class _NotesTabState extends State<NotesTab> {
               color: DetailColors.tertiary,
             ),
             suffixIcon: IconButton(
-              onPressed: _send,
+              onPressed: _sending ? null : _send,
               icon: const Icon(Icons.send_outlined, color: DetailColors.primary),
             ),
             contentPadding:

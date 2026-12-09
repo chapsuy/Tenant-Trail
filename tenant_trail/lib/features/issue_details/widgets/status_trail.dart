@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../models/trail_step.dart';
-import '../theme/issue_details_colors.dart';
+import '../../../core/theme/issue_details_colors.dart';
 
 /// Vertical trail of steps (check = done, ring = current, grey = pending).
 class StatusTrail extends StatelessWidget {

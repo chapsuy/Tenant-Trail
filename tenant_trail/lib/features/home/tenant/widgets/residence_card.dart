@@ -3,7 +3,14 @@ import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 
 class ResidenceCard extends StatelessWidget {
-  const ResidenceCard({super.key});
+  final String unitName;
+  final String address;
+
+  const ResidenceCard({
+    super.key,
+    required this.unitName,
+    required this.address,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -28,11 +35,11 @@ class ResidenceCard extends StatelessWidget {
               // Header: text on the left, home icon on the right
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           'CURRENT RESIDENCE',
                           style: TextStyle(
                             fontFamily: 'Manrope',
@@ -43,7 +50,7 @@ class ResidenceCard extends StatelessWidget {
                         ),
                         SizedBox(height: 8),
                         Text(
-                          'Unit 4B - Main Living Area',
+                          unitName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -74,7 +81,7 @@ class ResidenceCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
-              // Image with "Premium Lease" badge
+              // Residence image with active tenancy badge
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: SizedBox(
@@ -92,10 +99,7 @@ class ResidenceCard extends StatelessWidget {
                           gradient: LinearGradient(
                             begin: Alignment.bottomCenter,
                             end: Alignment.topCenter,
-                            colors: [
-                              Color(0x66000000),
-                              Color(0x00000000),
-                            ],
+                            colors: [Color(0x66000000), Color(0x00000000)],
                           ),
                         ),
                       ),
@@ -120,7 +124,7 @@ class ResidenceCard extends StatelessWidget {
                                 ),
                               ),
                               child: const Text(
-                                'Premium Lease',
+                                'Active Tenancy',
                                 style: TextStyle(
                                   fontFamily: 'Manrope',
                                   fontWeight: FontWeight.w600,
@@ -146,9 +150,9 @@ class ResidenceCard extends StatelessWidget {
                     color: Color(0xFF615E56),
                   ),
                   const SizedBox(width: 4),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Greenwood Heights, NY',
+                      address,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

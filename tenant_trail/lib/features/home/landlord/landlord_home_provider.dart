@@ -1,0 +1,117 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../backend/models/enums.dart';
+import '../../../backend/models/issue.dart';
+import '../../../backend/models/unit.dart';
+import '../../../backend/providers.dart';
+
+class LandlordHomeData {
+  const LandlordHomeData({
+    required this.landlordName,
+    required this.units,
+    required this.openIssues,
+    required this.openIssuesByUnit,
+    required this.pendingRequests,
+  });
+
+  final String landlordName;
+  final List<Unit> units;
+  final int openIssues;
+  final Map<String, int> openIssuesByUnit;
+  final List<Issue> pendingRequests;
+
+  int get totalUnits => units.length;
+}
+
+final landlordHomeProvider = FutureProvider.autoDispose<LandlordHomeData>((
+  ref,
+) async {
+  final profileFuture = ref.watch(currentUserProfileProvider.future);
+  final unitRepository = ref.watch(unitRepositoryProvider);
+  final issueRepository = ref.watch(issueRepositoryProvider);
+
+  final profile = await profileFuture;
+
+  if (profile == null || profile.role != UserRole.landlord) {
+    throw StateError('Landlord profile is unavailable.');
+  }
+
+  final fullName = profile.fullName.trim();
+
+  final landlordName = fullName.isEmpty
+      ? 'Landlord'
+      : fullName.split(RegExp(r'\s+')).first;
+
+  final units = await unitRepository.listLandlordUnits();
+
+  if (units.isEmpty) {
+    return LandlordHomeData(
+      landlordName: landlordName,
+      units: const [],
+      openIssues: 0,
+      openIssuesByUnit: const {},
+      pendingRequests: const [],
+    );
+  }
+
+  final unitIds = units.map((unit) => unit.id).toSet();
+  final issuesById = <String, Issue>{};
+
+  const pageSize = 20;
+  var page = 0;
+
+  // Retrieve all pages to avoid incomplete issue counts.
+  while (true) {
+    final batch = await issueRepository.listTimelineIssues(
+      page: page,
+      pageSize: pageSize,
+    );
+
+    for (final issue in batch) {
+      if (!issue.isDraft && unitIds.contains(issue.unitId)) {
+        issuesById[issue.id] = issue;
+      }
+    }
+
+    if (batch.length < pageSize) break;
+
+    page++;
+  }
+
+  final issues = issuesById.values.toList();
+
+  final openIssuesByUnit = <String, int>{for (final unit in units) unit.id: 0};
+
+  var openIssues = 0;
+
+  for (final issue in issues) {
+    final isOpen =
+        issue.status == IssueStatus.reported ||
+        issue.status == IssueStatus.acknowledged ||
+        issue.status == IssueStatus.scheduled ||
+        issue.status == IssueStatus.inProgress;
+
+    if (isOpen) {
+      openIssues++;
+
+      openIssuesByUnit[issue.unitId] =
+          (openIssuesByUnit[issue.unitId] ?? 0) + 1;
+    }
+  }
+
+  // Only newly reported issues require approval.
+  final pendingRequests = issues
+      .where((issue) => issue.status == IssueStatus.reported)
+      .toList();
+
+  // Display the newest requests first.
+  pendingRequests.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+  return LandlordHomeData(
+    landlordName: landlordName,
+    units: units,
+    openIssues: openIssues,
+    openIssuesByUnit: openIssuesByUnit,
+    pendingRequests: pendingRequests,
+  );
+});

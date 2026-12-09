@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import '../models/timeline_issue.dart';
+import '../../../backend/models/enums.dart';
+import '../../../core/theme/timeline_styles.dart';
 
 class StatusChip extends StatelessWidget {
   const StatusChip(this.status, {super.key});

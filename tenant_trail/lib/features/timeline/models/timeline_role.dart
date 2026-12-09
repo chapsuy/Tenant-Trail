@@ -1,0 +1,1 @@
+enum TimelineRole { landlord, tenant }
