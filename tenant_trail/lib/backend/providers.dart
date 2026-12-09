@@ -64,8 +64,10 @@ final issueRepositoryProvider = Provider<IssueRepository>((ref) {
 final issueDetailRepositoryProvider = Provider<IssueDetailRepository>((ref) {
   final config = ref.watch(appConfigProvider);
   if (config.isCloud) {
-    // Step 6 replaces this with createSupabaseIssueDetailRepository(config).
-    throw UnimplementedError('Supabase issue detail repository comes in step 6.');
+    return createSupabaseIssueDetailRepository(
+      config,
+      ref.watch(issueRepositoryProvider),
+    );
   }
   return MockIssueDetailRepository(ref.watch(mockStoreProvider));
 });

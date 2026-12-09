@@ -225,14 +225,30 @@ class MockIssueDetailRepository implements IssueDetailRepository {
     return note;
   }
 
-  @override
-  Stream<List<IssueNote>> watchNotes(String issueId) async* {
-    _loadIssue(issueId);
-    yield _store.notesForIssue(issueId);
-    await for (final changedIssueId in _store.noteChanges) {
-      if (changedIssueId == issueId) {
-        yield _store.notesForIssue(issueId);
-      }
-    }
+    @override
+  Stream<List<IssueNote>> watchNotes(String issueId) {
+    late final StreamController<List<IssueNote>> controller;
+    StreamSubscription<String>? subscription;
+
+    controller = StreamController<List<IssueNote>>(
+      onListen: () {
+        try {
+          _loadIssue(issueId);
+        } catch (error) {
+          controller.addError(error);
+          controller.close();
+          return;
+        }
+        // Subscribe before the first list, so no change is missed.
+        subscription = _store.noteChanges.listen((changedIssueId) {
+          if (changedIssueId == issueId) {
+            controller.add(_store.notesForIssue(issueId));
+          }
+        });
+        controller.add(_store.notesForIssue(issueId));
+      },
+      onCancel: () => subscription?.cancel(),
+    );
+    return controller.stream;
   }
 }

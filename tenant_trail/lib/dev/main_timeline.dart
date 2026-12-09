@@ -27,7 +27,7 @@ class _PreviewState extends ConsumerState<_Preview> {
   bool _landlord = true;
 
   // Keeps edited details for the session (temporary, until step 8).
-  final Map<String, IssueDetail> _details = {};
+
 
   @override
   void initState() {
@@ -71,17 +71,17 @@ class _PreviewState extends ConsumerState<_Preview> {
                     ? LandlordTimelineScreen(
                         onIssueTap: (issue) => openIssueDetails(
                           context: context,
-                          issue: issue,
-                          role: DetailRole.landlord,
-                          cache: _details,
+                          issueId: issue.id,
+                          role: UserRole.landlord,
+                          
                         ),
                       )
                     : TenantTimelineScreen(
                         onIssueTap: (issue) => openIssueDetails(
                           context: context,
-                          issue: issue,
-                          role: DetailRole.tenant,
-                          cache: _details,
+                          issueId: issue.id,
+                          role: UserRole.tenant,
+                          
                         ),
                       ),
               ),

@@ -1,4 +1,7 @@
-import 'issue_detail.dart';
+import '../../../backend/models/enums.dart';
+import '../../../backend/models/issue_detail_data.dart';
+import '../../../backend/models/issue_event.dart';
+import '../utils/detail_format.dart';
 
 enum TrailState { done, current, pending }
 
@@ -7,7 +10,7 @@ class TrailStep {
   final String subtitle;
   final TrailState state;
   final String? badge; // e.g. "UPDATED STATUS"
-  final String? note; // e.g. "Awaiting confirmation from Tenant"
+  final String? note; // e.g. "Waiting for the tenant to confirm"
 
   const TrailStep({
     required this.title,
@@ -18,103 +21,95 @@ class TrailStep {
   });
 }
 
-/// Short trail shown while the issue is still "Reported".
-List<TrailStep> shortTrail(IssueDetail d) => [
+/// The History trail, built from the issue's events (oldest first), followed
+/// by the step that is still to come. Used for both layouts.
+List<TrailStep> buildTrail(IssueDetailData d) {
+  final steps = <TrailStep>[for (final e in d.events) _stepFor(e)];
+
+  if (steps.isEmpty) {
+    steps.add(
       TrailStep(
         title: 'Issue Reported',
-        subtitle: '${fmtDateYear(d.createdAt)} • ${fmtTime(d.createdAt)}',
+        subtitle:
+            'Reported by ${d.issue.reporterName ?? 'tenant'} • ${fmtDateTime(d.issue.createdAt)}',
         state: TrailState.done,
       ),
-      const TrailStep(
+    );
+  }
+
+  final next = _nextStep(d);
+  if (next != null) steps.add(next);
+  return steps;
+}
+
+TrailStep _stepFor(IssueEvent e) {
+  final name = e.actorName;
+  final role = e.actorRole;
+  final who = name == null
+      ? null
+      : (role == null ? name : '$name (${role.label})');
+  final when = fmtDateTime(e.createdAt);
+
+  // Show the tenant's own words on a reschedule request, not the default text.
+  final message = e.message;
+  final showNote = e.type == IssueEventType.rescheduleRequested &&
+      message != null &&
+      message.isNotEmpty &&
+      message != 'Reschedule requested';
+
+  return TrailStep(
+    title: e.type.label,
+    subtitle: who == null ? when : '$who • $when',
+    state: TrailState.done,
+    note: showNote ? message : null,
+  );
+}
+
+TrailStep? _nextStep(IssueDetailData d) {
+  final s = d.schedule;
+  switch (d.issue.status) {
+    case IssueStatus.reported:
+      return const TrailStep(
         title: 'Awaiting Acknowledgement',
         subtitle: 'Not started',
         state: TrailState.pending,
-      ),
-    ];
-
-/// Full trail for the History tab. It is built from `d.status`, so when the
-/// status changes the trail updates by itself.
-List<TrailStep> fullTrail(IssueDetail d) {
-  String at(DetailStatus s) {
-    final t = d.statusTimes[s];
-    return t == null ? '' : ' • ${fmtTime(t)}';
-  }
-
-  final sch = d.schedule;
-  final TrailStep scheduled;
-  if (sch == null) {
-    scheduled = const TrailStep(
-      title: 'Scheduled',
-      subtitle: 'Not scheduled yet',
-      state: TrailState.pending,
-    );
-  } else if (sch.confirmed) {
-    scheduled = TrailStep(
-      title: 'Scheduled',
-      subtitle: 'Confirmed by Tenant • ${fmtRange(sch.start, sch.end)}',
-      state: TrailState.done,
-    );
-  } else {
-    scheduled = TrailStep(
-      title: 'Scheduled',
-      subtitle: 'Proposed by ${sch.proposedBy} • ${fmtRange(sch.start, sch.end)}',
-      state: TrailState.current,
-      note: 'Awaiting confirmation from Tenant',
-    );
-  }
-
-  final TrailStep inProgress;
-  if (d.status == DetailStatus.inProgress) {
-    inProgress = TrailStep(
-      title: 'In Progress',
-      subtitle: 'Work started${at(DetailStatus.inProgress)}',
-      state: TrailState.current,
-    );
-  } else if (d.status == DetailStatus.resolved) {
-    inProgress = const TrailStep(
-      title: 'In Progress',
-      subtitle: 'Work completed',
-      state: TrailState.done,
-    );
-  } else {
-    inProgress = const TrailStep(
-      title: 'In Progress — pending',
-      subtitle: 'Awaiting scheduled time',
-      state: TrailState.pending,
-    );
-  }
-
-  final resolved = d.status == DetailStatus.resolved
-      ? TrailStep(
-          title: 'Resolved',
-          subtitle: 'Issue resolved${at(DetailStatus.resolved)}',
-          state: TrailState.done,
-        )
-      : const TrailStep(
-          title: 'Resolved — pending',
-          subtitle: 'Not resolved yet',
+      );
+    case IssueStatus.acknowledged:
+      return const TrailStep(
+        title: 'Scheduling',
+        subtitle: 'Waiting for the landlord to propose a time',
+        state: TrailState.pending,
+      );
+    case IssueStatus.scheduled:
+      if (s == null) {
+        return const TrailStep(
+          title: 'Scheduling',
+          subtitle: 'Waiting for the landlord to propose a time',
           state: TrailState.pending,
         );
-
-  return [
-    TrailStep(
-      title: 'Issue Reported',
-      subtitle: 'Reported by ${d.reporterName} • ${fmtTime(d.createdAt)}',
-      state: TrailState.done,
-    ),
-    TrailStep(
-      title: 'Acknowledged',
-      subtitle: 'Acknowledged by Landlord${at(DetailStatus.acknowledged)}',
-      state: TrailState.done,
-      badge: d.status == DetailStatus.acknowledged ? 'UPDATED STATUS' : null,
-    ),
-    const TrailStep(
-      title: 'Responsibility Confirmed: Landlord',
-      subtitle: 'Confirmed automatically, no tenant action needed',
-      state: TrailState.done,
-    ),
-    scheduled,
-    inProgress,
-    resolved,
-  ];
+      }
+      if (s.status == ScheduleStatus.rescheduleRequested) {
+        return TrailStep(
+          title: 'Another time requested',
+          subtitle: 'Last proposed: ${fmtRange(s.startsAt, s.endsAt)}',
+          state: TrailState.current,
+          note: 'Waiting for the landlord to propose a new time',
+        );
+      }
+      return TrailStep(
+        title: 'Awaiting confirmation',
+        subtitle: 'Proposed: ${fmtRange(s.startsAt, s.endsAt)}',
+        state: TrailState.current,
+        note: 'Waiting for the tenant to confirm',
+      );
+    case IssueStatus.inProgress:
+      return const TrailStep(
+        title: 'Resolved — pending',
+        subtitle: 'Not resolved yet',
+        state: TrailState.pending,
+      );
+    case IssueStatus.resolved:
+    case IssueStatus.declined:
+      return null;
+  }
 }

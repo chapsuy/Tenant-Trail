@@ -4,13 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/widgets/app_bottom_nav.dart';
 import '../auth/auth_screen.dart';
 import '../home/tenant/tenant_home_screen.dart';
-import '../issue_details/models/issue_detail.dart';
+
 import '../issue_details/open_issue_details.dart';
 import '../log_issue/log_issue.dart';
 import '../profile/tenant/tenant_profile_screen.dart';
 import '../timeline/state/timeline_controller.dart';
 import '../timeline/tenant_timeline_screen.dart';
 
+import '../../backend/models/enums.dart';
 class TenantShell extends StatefulWidget {
   const TenantShell({super.key});
 
@@ -20,7 +21,7 @@ class TenantShell extends StatefulWidget {
 
 class _TenantShellState extends State<TenantShell> {
   int _index = 0;
-  final Map<String, IssueDetail> _details = {};
+ 
 
   /// The timeline sits in an IndexedStack, so it does not reload by itself.
   void _refreshTimeline() {
@@ -51,12 +52,11 @@ class _TenantShellState extends State<TenantShell> {
         children: [
           const TenantHomeScreen(),
           TenantTimelineScreen(
-            onIssueTap: (issue) => openIssueDetails(
-              context: context,
-              issue: issue,
-              role: DetailRole.tenant,
-              cache: _details,
-            ),
+          onIssueTap: (issue) => openIssueDetails(
+            context: context,
+            issueId: issue.id,
+            role: UserRole.landlord,
+          ),
           ),
           TenantProfileScreen(onLogout: _logout),
         ],

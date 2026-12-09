@@ -1,45 +1,52 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'models/issue_detail.dart';
-import 'models/trail_step.dart';
+
+import '../../backend/models/enums.dart';
+import '../../backend/models/issue_detail_data.dart';
+import '../../backend/models/issue_note.dart';
+import '../../backend/models/issue_schedule.dart';
+import '../../backend/providers.dart';
+import '../../backend/repositories/issue_detail_repository.dart';
+import '../../backend/repositories/issue_repository.dart';
 import '../../core/theme/issue_details_colors.dart';
+import 'models/trail_step.dart';
+import 'utils/detail_format.dart';
 import 'widgets/notes_tab.dart';
 import 'widgets/photos_tab.dart';
 import 'widgets/schedule_card.dart';
 import 'widgets/status_pill.dart';
 import 'widgets/status_trail.dart';
 
-/// Issue Details for both roles.
+/// Issue Details for both roles. Loads everything with
+/// IssueDetailRepository.getIssueDetail and sends every action back through
+/// the repository, which enforces who may do what.
 /// - status == reported  -> short layout (photo, info, short trail)
 /// - any later status    -> tabbed layout (History / Photos / Notes)
-/// The landlord's bottom button moves the status forward; the label and the
-/// trail update automatically.
-class IssueDetailsScreen extends StatefulWidget {
+class IssueDetailsScreen extends ConsumerStatefulWidget {
   const IssueDetailsScreen({
     super.key,
+    required this.issueId,
     required this.role,
-    required this.detail,
-    this.onChanged,
   });
 
-  final DetailRole role;
-  final IssueDetail detail;
-
-  /// Called whenever the issue changes (status, schedule, notes).
-  /// The caller can use it to refresh the timeline or save to the backend.
-  final ValueChanged<IssueDetail>? onChanged;
+  final String issueId;
+  final UserRole role;
 
   @override
-  State<IssueDetailsScreen> createState() => _IssueDetailsScreenState();
+  ConsumerState<IssueDetailsScreen> createState() => _IssueDetailsScreenState();
 }
 
 class _Action {
-  const _Action(this.label, this.icon, this.next);
+  const _Action(this.label, this.icon, this.onTap, {this.primary = true});
   final String label;
   final IconData icon;
-  final DetailStatus next;
+  final VoidCallback onTap;
+  final bool primary;
 }
 
-class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
+class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
   static const _label = TextStyle(
     fontSize: 10,
     letterSpacing: 0.6,
@@ -48,95 +55,287 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
   );
   static const _tabLabels = ['History', 'Photos', 'Notes'];
 
-  late IssueDetail _d;
+  IssueDetailData? _data;
+  String? _error;
+  bool _busy = false;
   int _tab = 0;
+  StreamSubscription<List<IssueNote>>? _notesSub;
 
-  bool get _isLandlord => widget.role == DetailRole.landlord;
+  bool get _isLandlord => widget.role == UserRole.landlord;
+  IssueDetailRepository get _repo => ref.read(issueDetailRepositoryProvider);
+  String? get _userId => ref.read(authRepositoryProvider).currentUserId;
 
   @override
   void initState() {
     super.initState();
-    _d = widget.detail;
+    _load();
   }
 
-  // ---- State changes ----
-
-  void _update(IssueDetail next) {
-    setState(() => _d = next);
-    widget.onChanged?.call(next);
+  @override
+  void dispose() {
+    _notesSub?.cancel();
+    super.dispose();
   }
 
-  /// The landlord's main button for the current status.
-  _Action? get _action {
-    if (!_isLandlord) return null;
-    switch (_d.status) {
-      case DetailStatus.reported:
-        return const _Action('Acknowledge',
-            Icons.assignment_turned_in_outlined, DetailStatus.acknowledged);
-      case DetailStatus.acknowledged:
-        return const _Action(
-            'Mark In Progress', Icons.build_outlined, DetailStatus.inProgress);
-      case DetailStatus.inProgress:
-        return const _Action('Mark as Resolved',
-            Icons.check_circle_outline, DetailStatus.resolved);
-      case DetailStatus.resolved:
-        return null;
+  // ---- Loading ----
+
+  /// [silent] reloads in the background (after an action or pull to refresh)
+  /// and reports problems with a message instead of replacing the screen.
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) setState(() => _error = null);
+    try {
+      final data = await _repo.getIssueDetail(widget.issueId);
+      if (!mounted) return;
+      setState(() => _data = data);
+      _watchNotes();
+    } on IssueRepositoryException catch (error) {
+      if (!mounted) return;
+      if (silent) {
+        _toast(error.message);
+      } else {
+        setState(() => _error = error.message);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      const message = 'Something went wrong. Please try again.';
+      if (silent) {
+        _toast(message);
+      } else {
+        setState(() => _error = message);
+      }
     }
   }
 
-  void _advance(_Action action) {
-    var next = _d.moveTo(action.next);
-    // Placeholder: propose a slot when acknowledging.
-    // TODO: replace with a date/time picker.
-    if (action.next == DetailStatus.acknowledged && next.schedule == null) {
-      final day = DateTime.now().add(const Duration(days: 1));
-      next = next.copyWith(
-        schedule: IssueSchedule(
-          start: DateTime(day.year, day.month, day.day, 9),
-          end: DateTime(day.year, day.month, day.day, 11),
-        ),
-      );
-    }
-    _update(next);
+  /// New notes (including the other person's) appear without a refresh.
+  void _watchNotes() {
+    _notesSub ??= _repo.watchNotes(widget.issueId).listen((notes) {
+      final data = _data;
+      if (!mounted || data == null) return;
+      setState(() => _data = data.copyWith(notes: notes));
+    }, onError: (_) {});
   }
 
-  void _confirmSchedule() {
-    final s = _d.schedule;
-    if (s == null) return;
-    _update(_d.copyWith(schedule: s.confirm()));
-  }
-
-  void _requestReschedule() {
-    // TODO: open a screen to propose another time.
+  void _toast(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Reschedule requested')),
+      SnackBar(content: Text(message)),
     );
   }
+
+  // ---- Actions ----
+
+  /// Runs one repository action, then reloads. Returns true if it worked.
+  /// The repository decides who may do what, so errors such as "Only the
+  /// landlord can do this" are shown as they come.
+  Future<bool> _run(Future<void> Function() action) async {
+    if (_busy) return false;
+    setState(() => _busy = true);
+    try {
+      await action();
+      if (!mounted) return false;
+      await _load(silent: true);
+      return true;
+    } on IssueRepositoryException catch (error) {
+      if (mounted) _toast(error.message);
+      return false;
+    } catch (_) {
+      if (mounted) _toast('Something went wrong. Please try again.');
+      return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _acknowledge() => _run(
+        () => _repo.changeStatus(widget.issueId, IssueStatus.acknowledged),
+      );
+
+  Future<void> _decline() async {
+    final ok = await _confirm(
+      title: 'Decline this issue?',
+      body: 'The tenant will see it as declined.',
+      confirmLabel: 'Decline',
+    );
+    if (!ok) return;
+    await _run(
+      () => _repo.changeStatus(widget.issueId, IssueStatus.declined),
+    );
+  }
+
+  Future<void> _resolve() => _run(
+        () => _repo.changeStatus(widget.issueId, IssueStatus.resolved),
+      );
+
+  Future<void> _proposeTime() async {
+    final range = await _pickSchedule();
+    if (range == null) return;
+    await _run(
+      () => _repo.proposeSchedule(
+        issueId: widget.issueId,
+        startsAt: range.start,
+        endsAt: range.end,
+      ),
+    );
+  }
+
+  Future<void> _confirmSchedule() =>
+      _run(() => _repo.confirmSchedule(widget.issueId));
+
+  Future<void> _requestReschedule() async {
+    final message = await showDialog<String>(
+      context: context,
+      builder: (_) => const _MessageDialog(),
+    );
+    if (message == null) return; // cancelled
+    await _run(
+      () => _repo.requestReschedule(
+        widget.issueId,
+        message: message.isEmpty ? null : message,
+      ),
+    );
+  }
+
+  Future<bool> _addNote(String body) => _run(
+        () => _repo.addNote(issueId: widget.issueId, body: body),
+      );
 
   void _addPhoto() {
     // TODO: needs the image_picker package (ask the team before editing pubspec).
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Photo picker not connected yet')),
-    );
+    // Then upload with IssueRepository.uploadPhoto and reload.
+    _toast('Photo picker not connected yet');
   }
 
-  void _addNote(String text) {
-    _update(_d.copyWith(notes: [
-      ..._d.notes,
-      IssueNote(
-        author: _isLandlord ? 'Landlord' : _d.reporterName,
-        byLandlord: _isLandlord,
-        createdAt: DateTime.now(),
-        text: text,
+  // ---- Pickers and dialogs ----
+
+  Future<({DateTime start, DateTime end})?> _pickSchedule() async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: now.add(const Duration(days: 1)),
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+      helpText: 'Pick a day',
+    );
+    if (date == null || !mounted) return null;
+
+    final startTime = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 9, minute: 0),
+      helpText: 'Start time',
+    );
+    if (startTime == null || !mounted) return null;
+
+    final endTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: (startTime.hour + 2) % 24,
+        minute: startTime.minute,
       ),
-    ]));
+      helpText: 'End time',
+    );
+    if (endTime == null) return null;
+
+    final start = DateTime(
+      date.year, date.month, date.day, startTime.hour, startTime.minute,
+    );
+    final end = DateTime(
+      date.year, date.month, date.day, endTime.hour, endTime.minute,
+    );
+    if (!end.isAfter(start)) {
+      _toast('The end time must be after the start time.');
+      return null;
+    }
+    return (start: start, end: end);
+  }
+
+  Future<bool> _confirm({
+    required String title,
+    required String body,
+    required String confirmLabel,
+  }) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+    return ok ?? false;
+  }
+
+  // ---- What the user can do (by role and status) ----
+
+  List<_Action> _actions(IssueDetailData d) {
+    if (!_isLandlord) return const [];
+    switch (d.issue.status) {
+      case IssueStatus.reported:
+        return [
+          _Action('Decline', Icons.close, _decline, primary: false),
+          _Action('Acknowledge', Icons.assignment_turned_in_outlined,
+              _acknowledge),
+        ];
+      case IssueStatus.acknowledged:
+        return [
+          _Action('Propose time', Icons.event_outlined, _proposeTime),
+        ];
+      case IssueStatus.scheduled:
+        final asked =
+            d.schedule?.status == ScheduleStatus.rescheduleRequested;
+        return [
+          _Action(
+            asked ? 'Propose new time' : 'Change proposed time',
+            Icons.event_repeat_outlined,
+            _proposeTime,
+          ),
+        ];
+      case IssueStatus.inProgress:
+        return [
+          _Action('Mark as Resolved', Icons.check_circle_outline, _resolve),
+        ];
+      case IssueStatus.resolved:
+      case IssueStatus.declined:
+        return const [];
+    }
+  }
+
+  /// The person who did not propose the time may confirm it or ask for another.
+  bool _canRespond(IssueDetailData d, IssueSchedule s) =>
+      d.issue.status == IssueStatus.scheduled &&
+      s.awaitingResponse &&
+      s.proposedBy != _userId;
+
+  String _scheduleStatusText(IssueSchedule s) {
+    final mine = s.proposedBy == _userId;
+    final other = _isLandlord ? 'tenant' : 'landlord';
+    switch (s.status) {
+      case ScheduleStatus.proposed:
+        return mine
+            ? 'Proposed by you. Waiting for the $other to confirm.'
+            : 'Proposed by the $other';
+      case ScheduleStatus.confirmed:
+        return 'Confirmed';
+      case ScheduleStatus.rescheduleRequested:
+        return mine
+            ? 'The $other asked for another time.'
+            : 'You asked for another time. Waiting for the $other.';
+    }
   }
 
   // ---- UI ----
 
   @override
   Widget build(BuildContext context) {
-    final action = _action;
+    final data = _data;
+    final actions = data == null ? const <_Action>[] : _actions(data);
 
     return Scaffold(
       backgroundColor: DetailColors.background,
@@ -157,14 +356,47 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
           child: Column(
             children: [
               _appBar(),
-              Expanded(
-                child: _d.status == DetailStatus.reported
-                    ? _reportedBody()
-                    : _tabbedBody(),
-              ),
-              if (action != null) _actionBar(action),
+              if (_busy) const LinearProgressIndicator(minHeight: 2),
+              Expanded(child: _body(data)),
+              if (actions.isNotEmpty) _actionBar(actions),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _body(IssueDetailData? data) {
+    if (data == null) {
+      if (_error != null) return _errorView();
+      return const Center(child: CircularProgressIndicator());
+    }
+    return RefreshIndicator(
+      onRefresh: () => _load(silent: true),
+      child: data.issue.status == IssueStatus.reported
+          ? _reportedBody(data)
+          : _tabbedBody(data),
+    );
+  }
+
+  Widget _errorView() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline,
+                size: 48, color: DetailColors.tertiary),
+            const SizedBox(height: 12),
+            Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: DetailColors.tertiary),
+            ),
+            const SizedBox(height: 12),
+            TextButton(onPressed: _load, child: const Text('Try again')),
+          ],
         ),
       ),
     );
@@ -218,16 +450,16 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
     );
   }
 
-  Widget _urgency() {
-    final u = _d.urgency;
-    final high = u == DetailUrgency.high;
+  Widget _urgency(Urgency u) {
+    final high = u == Urgency.high;
+    final color = u.detailColor;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(
           high ? Icons.warning_amber_rounded : Icons.circle,
           size: high ? 14 : 8,
-          color: u.color,
+          color: color,
         ),
         const SizedBox(width: 4),
         Text(
@@ -235,7 +467,7 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: u.color,
+            color: color,
           ),
         ),
       ],
@@ -243,10 +475,13 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
   }
 
   // Layout 1: status == reported
-  Widget _reportedBody() {
-    final firstPhoto = _d.photoUrls.isEmpty ? '' : _d.photoUrls.first;
+  Widget _reportedBody(IssueDetailData d) {
+    final issue = d.issue;
+    final firstPhoto = d.photos.isEmpty ? '' : (d.photos.first.signedUrl ?? '');
+    final unit = issue.unitNumber;
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         ClipRRect(
@@ -260,7 +495,7 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
                 Positioned(
                   top: 12,
                   left: 12,
-                  child: StatusPill(_d.status, onPhoto: true),
+                  child: StatusPill(issue.status, onPhoto: true),
                 ),
               ],
             ),
@@ -272,7 +507,7 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _d.title,
+                issue.title,
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
@@ -281,7 +516,8 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Reported on ${fmtDateYear(_d.createdAt)} • ${_d.unit}',
+                'Reported on ${fmtDateYear(issue.createdAt)}'
+                '${unit == null || unit.isEmpty ? '' : ' • $unit'}',
                 style: const TextStyle(
                   fontSize: 12,
                   color: DetailColors.tertiary,
@@ -289,7 +525,7 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
               ),
               const SizedBox(height: 10),
               Text(
-                _d.description,
+                issue.description,
                 style: const TextStyle(
                   fontSize: 13,
                   height: 1.4,
@@ -310,7 +546,7 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
                   const Text('DATE LOGGED', style: _label),
                   const SizedBox(height: 4),
                   Text(
-                    fmtDateYear(_d.createdAt),
+                    fmtDateYear(issue.createdAt),
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -323,7 +559,7 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
                 children: [
                   const Text('URGENCY', style: _label),
                   const SizedBox(height: 4),
-                  _urgency(),
+                  _urgency(issue.urgency),
                 ],
               ),
             ],
@@ -336,7 +572,7 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
             children: [
               const Text('STATUS TRAIL', style: _label),
               const SizedBox(height: 14),
-              StatusTrail(steps: shortTrail(_d)),
+              StatusTrail(steps: buildTrail(d)),
             ],
           ),
         ),
@@ -344,9 +580,14 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
     );
   }
 
-  // Layout 2: acknowledged, in progress, resolved
-  Widget _tabbedBody() {
+  // Layout 2: every later status
+  Widget _tabbedBody(IssueDetailData d) {
+    final issue = d.issue;
+    final schedule = d.schedule;
+    final ticket = issue.ticketNo.isEmpty ? '' : 'Ticket #${issue.ticketNo} • ';
+
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         Row(
@@ -354,7 +595,7 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
           children: [
             Expanded(
               child: Text(
-                _d.title,
+                issue.title,
                 style: const TextStyle(
                   fontSize: 24,
                   height: 1.15,
@@ -364,28 +605,30 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
               ),
             ),
             const SizedBox(width: 8),
-            StatusPill(_d.status),
+            StatusPill(issue.status),
           ],
         ),
         const SizedBox(height: 6),
         Text(
-          'Ticket #${_d.ticketNo} • Reported ${fmtAgo(_d.createdAt)}',
+          '${ticket}Reported ${fmtAgo(issue.createdAt)}',
           style: const TextStyle(fontSize: 12, color: DetailColors.tertiary),
         ),
         const SizedBox(height: 16),
         _tabs(),
         const SizedBox(height: 12),
-        _card(child: _tabContent()),
+        _card(child: _tabContent(d)),
         const SizedBox(height: 12),
-        if (_d.schedule != null)
+        if (schedule != null && issue.status != IssueStatus.declined)
           ScheduleCard(
-            schedule: _d.schedule!,
-            canRespond: _d.status != DetailStatus.resolved,
+            schedule: schedule,
+            statusText: _scheduleStatusText(schedule),
+            canRespond: _canRespond(d, schedule),
+            busy: _busy,
             onConfirm: _confirmSchedule,
             onReschedule: _requestReschedule,
           ),
         const SizedBox(height: 16),
-        _footer(),
+        _footer(d),
       ],
     );
   }
@@ -429,18 +672,21 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
     );
   }
 
-  Widget _tabContent() {
+  Widget _tabContent(IssueDetailData d) {
     switch (_tab) {
       case 1:
-        return PhotosTab(photoUrls: _d.photoUrls, onAddPhoto: _addPhoto);
+        return PhotosTab(
+          photoUrls: [for (final p in d.photos) p.signedUrl ?? ''],
+          onAddPhoto: _addPhoto,
+        );
       case 2:
-        return NotesTab(notes: _d.notes, onAdd: _addNote);
+        return NotesTab(notes: d.notes, onAdd: _addNote);
       default:
-        return StatusTrail(steps: fullTrail(_d));
+        return StatusTrail(steps: buildTrail(d));
     }
   }
 
-  Widget _footer() {
+  Widget _footer(IssueDetailData d) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -454,7 +700,7 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
               style: TextStyle(fontSize: 12, color: DetailColors.tertiary),
             ),
             Text(
-              fmtDate(_d.createdAt),
+              fmtDate(d.issue.createdAt),
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -469,35 +715,104 @@ class _IssueDetailsScreenState extends State<IssueDetailsScreen> {
               'Urgency: ',
               style: TextStyle(fontSize: 12, color: DetailColors.tertiary),
             ),
-            _urgency(),
+            _urgency(d.issue.urgency),
           ],
         ),
       ],
     );
   }
 
-  Widget _actionBar(_Action action) {
+  Widget _actionBar(List<_Action> actions) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      child: SizedBox(
-        width: double.infinity,
-        height: 52,
-        child: FilledButton.icon(
-          onPressed: () => _advance(action),
-          icon: Icon(action.icon),
-          label: Text(action.label),
-          style: FilledButton.styleFrom(
-            backgroundColor: DetailColors.primaryDark,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+      child: Row(
+        children: [
+          for (var i = 0; i < actions.length; i++)
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
+                child: _actionButton(actions[i]),
+              ),
             ),
-            textStyle: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
+        ],
+      ),
+    );
+  }
+
+  Widget _actionButton(_Action action) {
+    final onPressed = _busy ? null : action.onTap;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+    );
+    const text = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
+
+    return SizedBox(
+      height: 52,
+      child: action.primary
+          ? FilledButton.icon(
+              onPressed: onPressed,
+              icon: Icon(action.icon),
+              label: Text(action.label),
+              style: FilledButton.styleFrom(
+                backgroundColor: DetailColors.primaryDark,
+                shape: shape,
+                textStyle: text,
+              ),
+            )
+          : OutlinedButton.icon(
+              onPressed: onPressed,
+              icon: Icon(action.icon),
+              label: Text(action.label),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: DetailColors.neutral,
+                side: const BorderSide(color: DetailColors.line),
+                shape: shape,
+                textStyle: text,
+              ),
             ),
-          ),
+    );
+  }
+}
+
+/// Asks for an optional message when the tenant requests another time.
+/// Pops with the text (maybe empty), or null when cancelled.
+class _MessageDialog extends StatefulWidget {
+  const _MessageDialog();
+
+  @override
+  State<_MessageDialog> createState() => _MessageDialogState();
+}
+
+class _MessageDialogState extends State<_MessageDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Request another time'),
+      content: TextField(
+        controller: _controller,
+        maxLines: 3,
+        decoration: const InputDecoration(
+          hintText: 'Optional message, e.g. "I am free after 2 PM"',
         ),
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          child: const Text('Send'),
+        ),
+      ],
     );
   }
 }
