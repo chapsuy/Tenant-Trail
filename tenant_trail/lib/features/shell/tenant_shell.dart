@@ -6,8 +6,8 @@ import '../home/tenant/tenant_home_screen.dart';
 import '../log_issue/log_issue.dart';
 import '../timeline/tenant_timeline_screen.dart';
 import '../timeline/data/mock_timeline_issues.dart';
-import '../timeline/issue_details/models/issue_detail.dart';
-import '../timeline/issue_details/open_issue_details.dart';
+import '../issue_details/models/issue_detail.dart';
+import '../issue_details/open_issue_details.dart';
 import '../timeline/models/timeline_issue.dart';
 import '../profile/tenant/tenant_profile_screen.dart';
 class TenantShell extends StatefulWidget {

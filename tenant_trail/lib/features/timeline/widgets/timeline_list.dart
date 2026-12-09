@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../models/timeline_issue.dart';
-import '../theme/timeline_colors.dart';
+import '../../../core/theme/timeline_colors.dart';
 import 'timeline_item.dart';
 
 /// The scrolling list of timeline rows, with an empty state.

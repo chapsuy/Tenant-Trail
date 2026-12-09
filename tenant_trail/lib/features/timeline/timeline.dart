@@ -6,4 +6,4 @@ export 'tenant_timeline_screen.dart';
 export 'models/timeline_issue.dart';
 
 export 'data/mock_timeline_issues.dart';
-export 'issue_details/issue_details.dart';
+export '../issue_details/issue_details.dart';

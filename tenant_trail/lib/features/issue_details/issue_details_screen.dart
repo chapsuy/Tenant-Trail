@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'models/issue_detail.dart';
 import 'models/trail_step.dart';
-import 'theme/issue_details_colors.dart';
+import '../../core/theme/issue_details_colors.dart';
 import 'widgets/notes_tab.dart';
 import 'widgets/photos_tab.dart';
 import 'widgets/schedule_card.dart';

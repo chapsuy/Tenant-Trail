@@ -7,8 +7,8 @@ import '../log_issue/log_issue.dart';
 import '../profile/landlord/landlord_profile_screen.dart';
 import '../timeline/landlord_timeline_screen.dart';
 import '../timeline/data/mock_timeline_issues.dart';
-import '../timeline/issue_details/models/issue_detail.dart';
-import '../timeline/issue_details/open_issue_details.dart';
+import '../issue_details/models/issue_detail.dart';
+import '../issue_details/open_issue_details.dart';
 import '../timeline/models/timeline_issue.dart';
 class LandlordShell extends StatefulWidget {
   const LandlordShell({super.key});

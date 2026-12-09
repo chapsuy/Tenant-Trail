@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../models/issue_detail.dart';
-import '../theme/issue_details_colors.dart';
+import '../../../core/theme/issue_details_colors.dart';
 
 class NotesTab extends StatefulWidget {
   const NotesTab({super.key, required this.notes, required this.onAdd});

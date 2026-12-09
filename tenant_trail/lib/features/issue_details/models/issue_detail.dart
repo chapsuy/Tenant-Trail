@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import '../theme/issue_details_colors.dart';
+import '../../../core/theme/issue_details_colors.dart';
 
 enum DetailRole { landlord, tenant }
 

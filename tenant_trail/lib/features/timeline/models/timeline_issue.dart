@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import '../theme/timeline_colors.dart';
+import '../../../core/theme/timeline_colors.dart';
 
 enum TimelineRole { landlord, tenant }
 

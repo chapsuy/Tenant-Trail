@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/timeline_issue.dart';
+import '../timeline/models/timeline_issue.dart';
 import 'data/mock_issue_details.dart';
 import 'issue_details_screen.dart';
 import 'models/issue_detail.dart';

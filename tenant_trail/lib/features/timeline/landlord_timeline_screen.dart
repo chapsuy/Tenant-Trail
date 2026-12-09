@@ -2,7 +2,7 @@ import 'widgets/timeline_background.dart';
 import 'package:material_ui/material_ui.dart';
 import 'data/mock_timeline_issues.dart';
 import 'models/timeline_issue.dart';
-import 'theme/timeline_colors.dart';
+import '../../core/theme/timeline_colors.dart';
 import 'widgets/status_filter_button.dart';
 import 'widgets/timeline_list.dart';
 
