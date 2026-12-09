@@ -4,6 +4,7 @@ import 'config/app_config.dart';
 import 'data/mock/mock_auth_repository.dart';
 import 'data/mock/mock_invite_repository.dart';
 import 'data/mock/mock_issue_repository.dart';
+import 'data/mock/mock_profile_repository.dart';
 import 'data/mock/mock_store.dart';
 import 'data/mock/mock_unit_repository.dart';
 import 'data/supabase/supabase_client.dart';
@@ -12,6 +13,7 @@ import 'models/user_profile.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/invite_repository.dart';
 import 'repositories/issue_repository.dart';
+import 'repositories/profile_repository.dart';
 import 'repositories/unit_repository.dart';
 
 final appConfigProvider = Provider<AppConfig>(
@@ -54,6 +56,14 @@ final issueRepositoryProvider = Provider<IssueRepository>((ref) {
     return createSupabaseIssueRepository(config);
   }
   return MockIssueRepository(ref.watch(mockStoreProvider));
+});
+
+final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
+  final config = ref.watch(appConfigProvider);
+  if (config.isCloud) {
+    return createSupabaseProfileRepository(config);
+  }
+  return MockProfileRepository(ref.watch(mockStoreProvider));
 });
 
 final authStateProvider = StreamProvider<String?>((ref) async* {
@@ -130,9 +140,7 @@ Future<AuthDestination> resolveAuthDestination(AuthRepository authRepo) async {
     return AuthDestination.landlordHome;
   }
   final hasUnit = await authRepo.hasActiveUnit();
-  return hasUnit
-      ? AuthDestination.tenantHome
-      : AuthDestination.tenantJoinUnit;
+  return hasUnit ? AuthDestination.tenantHome : AuthDestination.tenantJoinUnit;
 }
 
 /// Demo credentials exposed for Mock Mode UI convenience without importing
