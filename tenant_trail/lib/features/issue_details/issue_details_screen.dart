@@ -11,6 +11,8 @@ import '../../backend/providers.dart';
 import '../../backend/repositories/issue_detail_repository.dart';
 import '../../backend/repositories/issue_repository.dart';
 import '../../core/theme/issue_details_colors.dart';
+import '../home/landlord/landlord_home_provider.dart';
+import '../home/tenant/tenant_home_provider.dart';
 import 'models/trail_step.dart';
 import 'utils/detail_format.dart';
 import 'widgets/notes_tab.dart';
@@ -126,12 +128,20 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
   /// Runs one repository action, then reloads. Returns true if it worked.
   /// The repository decides who may do what, so errors such as "Only the
   /// landlord can do this" are shown as they come.
-  Future<bool> _run(Future<void> Function() action) async {
+  Future<bool> _run(
+    Future<void> Function() action, {
+    bool refreshHome = false,
+  }) async {
     if (_busy) return false;
     setState(() => _busy = true);
     try {
       await action();
       if (!mounted) return false;
+      if (refreshHome) {
+        ref.invalidate(currentUserProfileProvider);
+        ref.invalidate(landlordHomeProvider);
+        ref.invalidate(tenantHomeProvider);
+      }
       await _load(silent: true);
       return true;
     } on IssueRepositoryException catch (error) {
@@ -147,6 +157,7 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
 
   Future<void> _acknowledge() => _run(
         () => _repo.changeStatus(widget.issueId, IssueStatus.acknowledged),
+        refreshHome: true,
       );
 
   Future<void> _decline() async {
@@ -158,11 +169,13 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
     if (!ok) return;
     await _run(
       () => _repo.changeStatus(widget.issueId, IssueStatus.declined),
+      refreshHome: true,
     );
   }
 
   Future<void> _resolve() => _run(
         () => _repo.changeStatus(widget.issueId, IssueStatus.resolved),
+        refreshHome: true,
       );
 
   Future<void> _proposeTime() async {
@@ -174,11 +187,14 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
         startsAt: range.start,
         endsAt: range.end,
       ),
+      refreshHome: true,
     );
   }
 
-  Future<void> _confirmSchedule() =>
-      _run(() => _repo.confirmSchedule(widget.issueId));
+  Future<void> _confirmSchedule() => _run(
+        () => _repo.confirmSchedule(widget.issueId),
+        refreshHome: true,
+      );
 
   Future<void> _requestReschedule() async {
     final message = await showDialog<String>(
@@ -191,6 +207,7 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
         widget.issueId,
         message: message.isEmpty ? null : message,
       ),
+      refreshHome: true,
     );
   }
 
