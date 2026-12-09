@@ -81,7 +81,14 @@ class MockIssueDetailRepository implements IssueDetailRepository {
     }
 
     final updated = _setStatus(issue, to);
-    _store.addEvent(issueId, _eventTypeFor(to), user.userId);
+       _store.addEvent(issueId, _eventTypeFor(to), user.userId);
+    if (to == IssueStatus.acknowledged) {
+      _store.addEvent(
+        issueId,
+        IssueEventType.responsibilityConfirmed,
+        user.userId,
+      );
+    }
     return updated;
   }
 
