@@ -1,28 +1,158 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-class TenantProfileScreen extends StatefulWidget {
+import '../../../backend/models/backend_exception.dart';
+import '../../../backend/models/profile_models.dart';
+import '../../../backend/models/user_profile.dart';
+import '../../../backend/providers.dart';
+import '../../auth/tenant_signup_screen.dart';
+
+class TenantProfileScreen extends ConsumerStatefulWidget {
   const TenantProfileScreen({super.key, this.onLogout});
 
   final VoidCallback? onLogout;
 
   @override
-  State<TenantProfileScreen> createState() => _TenantProfileScreenState();
+  ConsumerState<TenantProfileScreen> createState() =>
+      _TenantProfileScreenState();
 }
 
-class _TenantProfileScreenState extends State<TenantProfileScreen> {
+class _TenantProfileScreenState extends ConsumerState<TenantProfileScreen> {
   static const Color _brandGreen = Color(0xFF236138);
 
+  bool _isLoading = true;
+  UserProfile? _profile;
+  TenantUnitDetails? _unitDetails;
   bool _pushNotifications = true;
   bool _emailSummary = false;
 
-  // Placeholder values; replace with real data after backend integration.
-  static const String _tenantName = 'Mark Torres';
-  static const String _unit = 'Unit 4B';
-  static const String _address = '123 Serenity Lane, Oak Creek';
-  static const String _landlordName = 'Sarah Jenkins';
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    final profileRepo = ref.read(profileRepositoryProvider);
+    try {
+      final results = await Future.wait([
+        profileRepo.getCurrentProfile(),
+        profileRepo.getNotificationPrefs(),
+        profileRepo.getTenantUnitDetails(),
+      ]);
+      if (!mounted) return;
+      final profile = results[0] as UserProfile?;
+      final prefs = results[1] as NotificationPrefs;
+      final details = results[2] as TenantUnitDetails?;
+      setState(() {
+        _profile = profile;
+        _pushNotifications = prefs.push;
+        _emailSummary = prefs.email;
+        _unitDetails = details;
+        _isLoading = false;
+      });
+    } on BackendException catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      _showSnack(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+    }
+  }
+
+  void _showSnack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _togglePush(bool v) async {
+    final previous = _pushNotifications;
+    setState(() => _pushNotifications = v);
+    try {
+      await ref
+          .read(profileRepositoryProvider)
+          .updateNotificationPrefs(push: v);
+    } on BackendException catch (e) {
+      if (!mounted) return;
+      setState(() => _pushNotifications = previous);
+      _showSnack(e.message);
+    }
+  }
+
+  Future<void> _toggleEmail(bool v) async {
+    final previous = _emailSummary;
+    setState(() => _emailSummary = v);
+    try {
+      await ref
+          .read(profileRepositoryProvider)
+          .updateNotificationPrefs(email: v);
+    } on BackendException catch (e) {
+      if (!mounted) return;
+      setState(() => _emailSummary = previous);
+      _showSnack(e.message);
+    }
+  }
+
+  Future<void> _confirmLeaveUnit() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Leave Unit?'),
+        content: const Text(
+          'You will be disconnected from this unit and will need a new invite code to rejoin.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text(
+              'Leave Unit',
+              style: TextStyle(color: Color(0xFFD9532F)),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await ref.read(profileRepositoryProvider).leaveCurrentUnit();
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const TenantSignupScreen()),
+        (route) => false,
+      );
+    } on BackendException catch (e) {
+      _showSnack(e.message);
+    }
+  }
+
+  Future<void> _handleLogout() async {
+    try {
+      await ref.read(authRepositoryProvider).signOut();
+      if (!mounted) return;
+      widget.onLogout?.call();
+    } on BackendException catch (e) {
+      _showSnack(e.message);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final tenantName = (_profile?.fullName.isNotEmpty ?? false)
+        ? _profile!.fullName
+        : 'Mark Torres';
+    final unitText = _unitDetails?.unit.unitNumber ?? 'No Active Unit';
+    final addressText = _unitDetails?.unit.address ?? 'Not assigned';
+    final landlordName = (_unitDetails?.landlord.fullName.isNotEmpty ?? false)
+        ? _unitDetails!.landlord.fullName
+        : 'Not assigned';
+
     return Scaffold(
       backgroundColor: const Color(0xFFFAF9F6),
       body: Stack(
@@ -39,61 +169,79 @@ class _TenantProfileScreenState extends State<TenantProfileScreen> {
           ),
           SafeArea(
             bottom: false,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(bottom: 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _topBar(),
-                  const Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: Color(0xFFEAECE9),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _headerCard(),
-                        const SizedBox(height: 22),
-                        const Text(
-                          'My Unit',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF1E293B),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        _unitCard(),
-                        const SizedBox(height: 22),
-                        const Text(
-                          'Notification Settings',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF1E293B),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        _notificationCard(),
-                        const SizedBox(height: 22),
-                        _logoutButton(),
-                        const SizedBox(height: 14),
-                        Center(
-                          child: Text(
-                            'Tenant Trail v2.4.0',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Colors.grey.shade500,
-                            ),
-                          ),
-                        ),
-                      ],
+            child: RefreshIndicator(
+              color: _brandGreen,
+              onRefresh: _loadData,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(bottom: 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _topBar(),
+                    const Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Color(0xFFEAECE9),
                     ),
-                  ),
-                ],
+                    if (_isLoading)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 64),
+                        child: Center(
+                          child: CircularProgressIndicator(color: _brandGreen),
+                        ),
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _headerCard(tenantName),
+                            const SizedBox(height: 22),
+                            const Text(
+                              'My Unit',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF1E293B),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            _unitCard(
+                              unit: unitText,
+                              address: addressText,
+                              landlordName: landlordName,
+                              hasActiveUnit: _unitDetails != null,
+                            ),
+                            const SizedBox(height: 22),
+                            const Text(
+                              'Notification Settings',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF1E293B),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            _notificationCard(),
+                            const SizedBox(height: 22),
+                            _logoutButton(),
+                            const SizedBox(height: 14),
+                            Center(
+                              child: Text(
+                                'Tenant Trail v2.4.0',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey.shade500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -154,7 +302,7 @@ class _TenantProfileScreenState extends State<TenantProfileScreen> {
     );
   }
 
-  Widget _headerCard() {
+  Widget _headerCard(String tenantName) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -177,9 +325,9 @@ class _TenantProfileScreenState extends State<TenantProfileScreen> {
             backgroundImage: AssetImage('assets/branding/avatar.jpg'),
           ),
           const SizedBox(height: 12),
-          const Text(
-            _tenantName,
-            style: TextStyle(
+          Text(
+            tenantName,
+            style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w700,
               color: Color(0xFF1E293B),
@@ -207,7 +355,12 @@ class _TenantProfileScreenState extends State<TenantProfileScreen> {
     );
   }
 
-  Widget _unitCard() {
+  Widget _unitCard({
+    required String unit,
+    required String address,
+    required String landlordName,
+    required bool hasActiveUnit,
+  }) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -224,11 +377,55 @@ class _TenantProfileScreenState extends State<TenantProfileScreen> {
       ),
       child: Column(
         children: [
-          _infoRow(Icons.apartment_rounded, 'Unit', _unit),
+          _infoRow(Icons.apartment_rounded, 'Unit', unit),
           const Divider(height: 24, color: Color(0xFFF1F5F9)),
-          _infoRow(Icons.location_on_outlined, 'Address', _address),
+          _infoRow(Icons.location_on_outlined, 'Address', address),
           const Divider(height: 24, color: Color(0xFFF1F5F9)),
-          _infoRow(Icons.person_outline_rounded, 'Landlord', _landlordName),
+          Row(
+            children: [
+              const Icon(
+                Icons.person_outline_rounded,
+                size: 22,
+                color: Color(0xFF334155),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Landlord',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      landlordName,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1E293B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (hasActiveUnit)
+                TextButton(
+                  onPressed: _confirmLeaveUnit,
+                  child: const Text(
+                    'Leave unit',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFFD9532F),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -283,7 +480,7 @@ class _TenantProfileScreenState extends State<TenantProfileScreen> {
             title: 'Push Notifications',
             subtitle: 'Repair updates & schedule changes',
             value: _pushNotifications,
-            onChanged: (v) => setState(() => _pushNotifications = v),
+            onChanged: _togglePush,
           ),
           const Divider(height: 1, indent: 56, color: Color(0xFFF1F5F9)),
           _switchTile(
@@ -291,7 +488,7 @@ class _TenantProfileScreenState extends State<TenantProfileScreen> {
             title: 'Email Summary',
             subtitle: 'Weekly repair summary',
             value: _emailSummary,
-            onChanged: (v) => setState(() => _emailSummary = v),
+            onChanged: _toggleEmail,
           ),
         ],
       ),
@@ -347,7 +544,7 @@ class _TenantProfileScreenState extends State<TenantProfileScreen> {
       width: double.infinity,
       height: 50,
       child: TextButton.icon(
-        onPressed: widget.onLogout,
+        onPressed: _handleLogout,
         icon: const Icon(
           Icons.logout_rounded,
           color: Color(0xFFD9532F),
