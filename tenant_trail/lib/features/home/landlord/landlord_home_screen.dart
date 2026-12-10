@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../backend/models/enums.dart';
 import '../../../backend/models/issue.dart';
 import '../../../backend/models/profile_models.dart';
 import '../../../backend/providers.dart';
@@ -12,16 +13,23 @@ import 'widgets/my_units_section.dart';
 import '../../units/add_new_unit_screen.dart';
 
 class LandlordHomeScreen extends ConsumerStatefulWidget {
-  const LandlordHomeScreen({super.key, this.onProfilePressed});
+  const LandlordHomeScreen({
+    super.key,
+    this.onProfilePressed,
+    this.onViewAllRequestsPressed,
+  });
 
   final VoidCallback? onProfilePressed;
+  final VoidCallback? onViewAllRequestsPressed;
 
   @override
-  ConsumerState<LandlordHomeScreen> createState() => _LandlordHomeScreenState();
+  ConsumerState<LandlordHomeScreen> createState() =>
+      _LandlordHomeScreenState();
 }
 
 class _LandlordHomeScreenState extends ConsumerState<LandlordHomeScreen> {
   UnitFilter _selectedFilter = UnitFilter.all;
+  final Set<String> _processingRequestIds = <String>{};
 
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(landlordHomeProvider);
@@ -157,6 +165,49 @@ class _LandlordHomeScreenState extends ConsumerState<LandlordHomeScreen> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _handleRequestAction(
+    MaintenanceRequest request,
+    IssueStatus status,
+  ) async {
+    if (_processingRequestIds.contains(request.id)) return;
+
+    setState(() {
+      _processingRequestIds.add(request.id);
+    });
+
+    try {
+      final repository = ref.read(issueDetailRepositoryProvider);
+
+      await repository.changeStatus(request.id, status);
+
+      if (!mounted) return;
+
+      await _refresh(ref);
+
+      if (!mounted) return;
+
+      _showMessage(
+        context,
+        status == IssueStatus.acknowledged
+            ? 'Request approved successfully.'
+            : 'Request declined successfully.',
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      _showMessage(
+        context,
+        'Unable to update the request. Please try again.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _processingRequestIds.remove(request.id);
+        });
+      }
+    }
+  }
+
   Future<void> _showUnitDetails(
     BuildContext context,
     WidgetRef ref,
@@ -226,7 +277,9 @@ class _LandlordHomeScreenState extends ConsumerState<LandlordHomeScreen> {
                               Text(
                                 uiUnit.openIssues == 0
                                     ? 'No open issues'
-                                    : '${uiUnit.openIssues} open issue(s)',
+                                    : uiUnit.openIssues == 1
+                                        ? '1 open issue'
+                                        : '${uiUnit.openIssues} open issues',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -268,7 +321,9 @@ class _LandlordHomeScreenState extends ConsumerState<LandlordHomeScreen> {
                           Expanded(
                             child: _unitDetailRow(
                               Icons.mark_email_unread_outlined,
-                              'Pending Invite (${invite.tenantEmail})',
+                              invite.tenantEmail.trim().isEmpty
+                                  ? 'Pending Invite'
+                                  : 'Pending Invite (${invite.tenantEmail})',
                               'Code: ${invite.code}',
                             ),
                           ),
@@ -398,6 +453,15 @@ class _LandlordHomeScreenState extends ConsumerState<LandlordHomeScreen> {
   ) {
     final units = data.units.map((unit) {
       final nickname = unit.nickname?.trim();
+      final managedUnit = data.managedUnitsById[unit.id];
+
+      final tenancyStatus = managedUnit == null
+          ? TenancyStatus.unknown
+          : managedUnit.activeTenant != null
+              ? TenancyStatus.occupied
+              : managedUnit.pendingInvite != null
+                  ? TenancyStatus.pendingInvite
+                  : TenancyStatus.vacant;
 
       return PropertyUnit(
         id: unit.id,
@@ -406,8 +470,13 @@ class _LandlordHomeScreenState extends ConsumerState<LandlordHomeScreen> {
             : '${unit.unitNumber} - $nickname',
         address: unit.address,
         imagePath: 'assets/images/placeholder_residence.jpg',
-        tenantCount: null,
+        tenantCount: managedUnit == null
+            ? null
+            : managedUnit.activeTenant != null
+                ? 1
+                : 0,
         openIssues: data.openIssuesByUnit[unit.id] ?? 0,
+        tenancyStatus: tenancyStatus,
       );
     }).toList();
 
@@ -423,6 +492,7 @@ class _LandlordHomeScreenState extends ConsumerState<LandlordHomeScreen> {
     }).toList();
 
     final pendingRequests = data.pendingRequests
+        .take(3)
         .map((issue) => _toMaintenanceRequest(issue, data))
         .toList();
 
@@ -441,18 +511,18 @@ class _LandlordHomeScreenState extends ConsumerState<LandlordHomeScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: PendingRequestsSection(
             requests: pendingRequests,
-            onViewAllPressed: () {
-              _showMessage(
-                context,
-                'All pending requests are displayed below.',
-              );
+            processingRequestIds: _processingRequestIds,
+            onViewAllPressed: widget.onViewAllRequestsPressed ?? () {
+              _showMessage(context, 'Unable to open pending requests.');
             },
-            onApprove: (request) {
-              _showMessage(context, 'Request approval is not available yet.');
-            },
-            onDecline: (request) {
-              _showMessage(context, 'Request decline is not available yet.');
-            },
+            onApprove: (request) => _handleRequestAction(
+              request,
+              IssueStatus.acknowledged,
+            ),
+            onDecline: (request) => _handleRequestAction(
+              request,
+              IssueStatus.declined,
+            ),
           ),
         ),
         const SizedBox(height: 28),

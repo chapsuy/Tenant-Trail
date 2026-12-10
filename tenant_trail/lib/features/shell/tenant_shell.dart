@@ -12,6 +12,7 @@ import '../timeline/state/timeline_controller.dart';
 import '../timeline/tenant_timeline_screen.dart';
 
 import '../../backend/models/enums.dart';
+
 class TenantShell extends StatefulWidget {
   const TenantShell({super.key});
 
@@ -21,7 +22,6 @@ class TenantShell extends StatefulWidget {
 
 class _TenantShellState extends State<TenantShell> {
   int _index = 0;
- 
 
   /// The timeline sits in an IndexedStack, so it does not reload by itself.
   void _refreshTimeline() {
@@ -30,10 +30,21 @@ class _TenantShellState extends State<TenantShell> {
         .refresh();
   }
 
+  void _openRecentActivity() {
+    setState(() => _index = 1);
+
+    ProviderScope.containerOf(context, listen: false)
+        .read(timelineControllerProvider.notifier)
+        .setStatus(null);
+  }
+
   Future<void> _openLogIssue() async {
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const TenantLogIssueScreen()),
+      MaterialPageRoute(
+        builder: (_) => const TenantLogIssueScreen(),
+      ),
     );
+
     if (mounted) _refreshTimeline();
   }
 
@@ -50,13 +61,15 @@ class _TenantShellState extends State<TenantShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          const TenantHomeScreen(),
-          TenantTimelineScreen(
-          onIssueTap: (issue) => openIssueDetails(
-            context: context,
-            issueId: issue.id,
-            role: UserRole.tenant,
+          TenantHomeScreen(
+            onViewAllActivityPressed: _openRecentActivity,
           ),
+          TenantTimelineScreen(
+            onIssueTap: (issue) => openIssueDetails(
+              context: context,
+              issueId: issue.id,
+              role: UserRole.tenant,
+            ),
           ),
           TenantProfileScreen(onLogout: _logout),
         ],

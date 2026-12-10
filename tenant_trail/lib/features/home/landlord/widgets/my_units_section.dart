@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 enum UnitFilter { all, withOpenIssues, noOpenIssues }
 
+enum TenancyStatus { occupied, pendingInvite, vacant, unknown }
+
 class PropertyUnit {
   final String id;
   final String name;
@@ -9,6 +11,7 @@ class PropertyUnit {
   final String imagePath;
   final int? tenantCount;
   final int openIssues;
+  final TenancyStatus tenancyStatus;
 
   const PropertyUnit({
     required this.id,
@@ -17,6 +20,7 @@ class PropertyUnit {
     required this.imagePath,
     required this.tenantCount,
     required this.openIssues,
+    this.tenancyStatus = TenancyStatus.unknown,
   });
 }
 
@@ -56,7 +60,9 @@ class MyUnitsSection extends StatelessWidget {
               onPressed: onFilterPressed,
               icon: Icon(
                 Icons.filter_list_rounded,
-                color: isFiltered ? const Color(0xFF236138) : _darkText,
+                color: isFiltered
+                    ? const Color(0xFF236138)
+                    : _darkText,
                 size: 22,
               ),
               tooltip: 'Filter units',
@@ -79,13 +85,16 @@ class MyUnitsSection extends StatelessWidget {
                 isFiltered
                     ? 'No units match the selected filter.'
                     : 'No units added yet.',
-                style: const TextStyle(fontSize: 14, color: _darkText),
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: _darkText,
+                ),
               ),
             ),
           )
         else
           SizedBox(
-            height: 242,
+            height: 266,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: units.length,
@@ -93,7 +102,10 @@ class MyUnitsSection extends StatelessWidget {
               itemBuilder: (context, index) {
                 final unit = units[index];
 
-                return _UnitCard(unit: unit, onTap: () => onUnitPressed(unit));
+                return _UnitCard(
+                  unit: unit,
+                  onTap: () => onUnitPressed(unit),
+                );
               },
             ),
           ),
@@ -106,11 +118,39 @@ class _UnitCard extends StatelessWidget {
   final PropertyUnit unit;
   final VoidCallback onTap;
 
-  const _UnitCard({required this.unit, required this.onTap});
+  const _UnitCard({
+    required this.unit,
+    required this.onTap,
+  });
 
   static const Color _darkText = Color(0xFF1E293B);
   static const Color _brandGreen = Color(0xFF236138);
   static const Color _issueOrange = Color(0xFFC85A28);
+
+  String get _tenancyLabel {
+    switch (unit.tenancyStatus) {
+      case TenancyStatus.occupied:
+        return 'Occupied';
+      case TenancyStatus.pendingInvite:
+        return 'Pending Invite';
+      case TenancyStatus.vacant:
+        return 'Vacant';
+      case TenancyStatus.unknown:
+        return 'Status unavailable';
+    }
+  }
+
+  Color get _tenancyColor {
+    switch (unit.tenancyStatus) {
+      case TenancyStatus.occupied:
+        return _brandGreen;
+      case TenancyStatus.pendingInvite:
+        return _issueOrange;
+      case TenancyStatus.vacant:
+      case TenancyStatus.unknown:
+        return Colors.grey.shade600;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -163,7 +203,10 @@ class _UnitCard extends StatelessWidget {
               unit.address,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey.shade600,
+              ),
             ),
 
             const SizedBox(height: 14),
@@ -198,7 +241,9 @@ class _UnitCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    '${unit.openIssues} Open Issues',
+                    unit.openIssues == 1
+                        ? '1 Open Issue'
+                        : '${unit.openIssues} Open Issues',
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -215,6 +260,17 @@ class _UnitCard extends StatelessWidget {
                     ),
                   ),
               ],
+            ),
+
+            const SizedBox(height: 8),
+
+            Text(
+              _tenancyLabel,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: _tenancyColor,
+              ),
             ),
           ],
         ),

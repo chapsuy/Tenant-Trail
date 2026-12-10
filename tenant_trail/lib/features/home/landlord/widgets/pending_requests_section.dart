@@ -22,6 +22,7 @@ class MaintenanceRequest {
 
 class PendingRequestsSection extends StatelessWidget {
   final List<MaintenanceRequest> requests;
+  final Set<String> processingRequestIds;
   final VoidCallback onViewAllPressed;
   final ValueChanged<MaintenanceRequest> onApprove;
   final ValueChanged<MaintenanceRequest> onDecline;
@@ -29,6 +30,7 @@ class PendingRequestsSection extends StatelessWidget {
   const PendingRequestsSection({
     super.key,
     required this.requests,
+    this.processingRequestIds = const <String>{},
     required this.onViewAllPressed,
     required this.onApprove,
     required this.onDecline,
@@ -105,6 +107,7 @@ class PendingRequestsSection extends StatelessWidget {
               final item = requests[index];
               return _RequestCard(
                 request: item,
+                isProcessing: processingRequestIds.contains(item.id),
                 onApprove: () => onApprove(item),
                 onDecline: () => onDecline(item),
               );
@@ -117,11 +120,13 @@ class PendingRequestsSection extends StatelessWidget {
 
 class _RequestCard extends StatelessWidget {
   final MaintenanceRequest request;
+  final bool isProcessing;
   final VoidCallback onApprove;
   final VoidCallback onDecline;
 
   const _RequestCard({
     required this.request,
+    required this.isProcessing,
     required this.onApprove,
     required this.onDecline,
   });
@@ -240,7 +245,7 @@ class _RequestCard extends StatelessWidget {
                 child: SizedBox(
                   height: 40,
                   child: TextButton(
-                    onPressed: onApprove,
+                    onPressed: isProcessing ? null : onApprove,
                     style: TextButton.styleFrom(
                       backgroundColor: const Color(0xFFE6F0EA),
                       foregroundColor: _brandGreen,
@@ -263,7 +268,7 @@ class _RequestCard extends StatelessWidget {
                 child: SizedBox(
                   height: 40,
                   child: TextButton(
-                    onPressed: onDecline,
+                    onPressed: isProcessing ? null : onDecline,
                     style: TextButton.styleFrom(
                       backgroundColor: Colors.transparent,
                       foregroundColor: const Color(0xFF334155),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../backend/models/enums.dart';
 import '../../../backend/models/issue.dart';
 import '../../../backend/models/unit.dart';
+import '../../../backend/models/profile_models.dart';
 import '../../../backend/providers.dart';
 
 class LandlordHomeData {
@@ -12,6 +13,7 @@ class LandlordHomeData {
     required this.openIssues,
     required this.openIssuesByUnit,
     required this.pendingRequests,
+    this.managedUnitsById = const {},
   });
 
   final String landlordName;
@@ -19,6 +21,7 @@ class LandlordHomeData {
   final int openIssues;
   final Map<String, int> openIssuesByUnit;
   final List<Issue> pendingRequests;
+  final Map<String, LandlordManagedUnit> managedUnitsById;
 
   int get totalUnits => units.length;
 }
@@ -29,6 +32,7 @@ final landlordHomeProvider = FutureProvider.autoDispose<LandlordHomeData>((
   final profileFuture = ref.watch(currentUserProfileProvider.future);
   final unitRepository = ref.watch(unitRepositoryProvider);
   final issueRepository = ref.watch(issueRepositoryProvider);
+  final profileRepository = ref.watch(profileRepositoryProvider);
 
   final profile = await profileFuture;
 
@@ -53,6 +57,13 @@ final landlordHomeProvider = FutureProvider.autoDispose<LandlordHomeData>((
       pendingRequests: const [],
     );
   }
+
+  final managedUnits =
+      await profileRepository.listLandlordManagedUnits();
+
+  final managedUnitsById = <String, LandlordManagedUnit>{
+    for (final item in managedUnits) item.unit.id: item,
+  };
 
   final unitIds = units.map((unit) => unit.id).toSet();
   final issuesById = <String, Issue>{};
@@ -80,7 +91,9 @@ final landlordHomeProvider = FutureProvider.autoDispose<LandlordHomeData>((
 
   final issues = issuesById.values.toList();
 
-  final openIssuesByUnit = <String, int>{for (final unit in units) unit.id: 0};
+  final openIssuesByUnit = <String, int>{
+    for (final unit in units) unit.id: 0,
+  };
 
   var openIssues = 0;
 
@@ -113,5 +126,6 @@ final landlordHomeProvider = FutureProvider.autoDispose<LandlordHomeData>((
     openIssues: openIssues,
     openIssuesByUnit: openIssuesByUnit,
     pendingRequests: pendingRequests,
+    managedUnitsById: managedUnitsById,
   );
 });
