@@ -133,6 +133,37 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     );
   }
 
+  Future<void> _continueWithGoogle() async {
+    if (_isSubmitting) return;
+
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    final authRepo = ref.read(authRepositoryProvider);
+    try {
+      await authRepo.signInWithGoogle();
+      final destination = await resolveAuthDestination(authRepo);
+      if (!mounted) return;
+      _navigateToDestination(destination);
+    } on BackendException catch (error) {
+      if (!mounted) return;
+      if (error.code == 'GOOGLE_SIGN_IN_CANCELLED') return;
+      setState(() => _errorMessage = error.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Could not sign in with Google. Please try again.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
+
   Future<void> _pickDemoUserLogin() async {
     if (_isSubmitting) return;
 
@@ -653,15 +684,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       width: double.infinity,
       height: 54,
       child: OutlinedButton(
-        onPressed: _isSubmitting
-            ? null
-            : () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Google sign-in is not available yet.'),
-                  ),
-                );
-              },
+        onPressed: _isSubmitting ? null : _continueWithGoogle,
         style: OutlinedButton.styleFrom(
           backgroundColor: Colors.white.withValues(alpha: 0.55),
           foregroundColor: _textColor,

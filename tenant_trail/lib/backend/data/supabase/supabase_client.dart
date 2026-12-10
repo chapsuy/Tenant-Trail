@@ -39,7 +39,11 @@ IssueDetailRepository createSupabaseIssueDetailRepository(
 
 AuthRepository createSupabaseAuthRepository(AppConfig config) {
   config.validateCloudConfig();
-  return SupabaseAuthRepository(Supabase.instance.client);
+  return SupabaseAuthRepository(
+    Supabase.instance.client,
+    googleWebClientId: config.googleWebClientId,
+    googleIosClientId: config.googleIosClientId,
+  );
 }
 
 UnitRepository createSupabaseUnitRepository(AppConfig config) {

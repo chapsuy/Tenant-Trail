@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../backend/models/backend_exception.dart';
 import '../../backend/models/enums.dart';
 import '../../backend/providers.dart';
+import '../home/landlord/landlord_home_provider.dart';
+import '../home/tenant/tenant_home_provider.dart';
 import 'auth_screen.dart';
 import 'landlord_signup_screen.dart';
 import 'tenant_signup_screen.dart';
@@ -85,6 +87,9 @@ class _ChooseRoleScreenState extends ConsumerState<ChooseRoleScreen> {
     try {
       await ref.read(authRepositoryProvider).setRole(role);
       if (!mounted) return;
+      ref.invalidate(currentUserProfileProvider);
+      ref.invalidate(landlordHomeProvider);
+      ref.invalidate(tenantHomeProvider);
       final Widget nextScreen = role == UserRole.landlord
           ? const LandlordSignupScreen()
           : const TenantSignupScreen();

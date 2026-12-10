@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../models/backend_exception.dart';
@@ -6,9 +10,16 @@ import '../../models/user_profile.dart';
 import '../../repositories/auth_repository.dart';
 
 class SupabaseAuthRepository implements AuthRepository {
-  SupabaseAuthRepository(this._client);
+  SupabaseAuthRepository(
+    this._client, {
+    this.googleWebClientId = '',
+    this.googleIosClientId = '',
+  });
 
   final SupabaseClient _client;
+  final String googleWebClientId;
+  final String googleIosClientId;
+  Future<void>? _googleInitFuture;
 
   @override
   String? get currentUserId => _client.auth.currentUser?.id;
@@ -55,10 +66,8 @@ class SupabaseAuthRepository implements AuthRepository {
         fallbackFullName: trimmedName,
       );
       return profile;
-    } on AuthException catch (error) {
-      throw BackendException(_friendlyAuthError(error.message));
-    } on PostgrestException catch (error) {
-      throw BackendException(_friendlyPostgrestError(error.message));
+    } catch (error) {
+      _rethrowFriendlyError(error);
     }
   }
 
@@ -86,10 +95,59 @@ class SupabaseAuthRepository implements AuthRepository {
         fullName: (user.userMetadata?['full_name'] as String?) ?? '',
         email: user.email ?? normalizedEmail,
       );
-    } on AuthException catch (error) {
-      throw BackendException(_friendlyAuthError(error.message));
-    } on PostgrestException catch (error) {
-      throw BackendException(_friendlyPostgrestError(error.message));
+    } catch (error) {
+      _rethrowFriendlyError(error);
+    }
+  }
+
+  @override
+  Future<UserProfile> signInWithGoogle() async {
+    if (googleWebClientId.isEmpty) {
+      throw const BackendException(
+        'Google Sign-In is not configured. Add GOOGLE_WEB_CLIENT_ID to env.json.',
+        code: 'GOOGLE_SIGN_IN_NOT_CONFIGURED',
+      );
+    }
+
+    try {
+      await (_googleInitFuture ??= GoogleSignIn.instance.initialize(
+        clientId: googleIosClientId.isEmpty ? null : googleIosClientId,
+        serverClientId: googleWebClientId,
+      ));
+
+      if (!GoogleSignIn.instance.supportsAuthenticate()) {
+        throw const BackendException(
+          'Google Sign-In is not supported on this platform.',
+        );
+      }
+
+      final account = await GoogleSignIn.instance.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw const BackendException('No ID token received from Google.');
+      }
+
+      final response = await _client.auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
+      );
+      final user = response.user;
+      if (user == null) {
+        throw const BackendException(
+          'Could not sign in with Google. Please try again.',
+        );
+      }
+
+      return await _waitForProfile(
+        userId: user.id,
+        fallbackEmail: user.email ?? account.email,
+        fallbackFullName:
+            (user.userMetadata?['full_name'] as String?) ??
+            account.displayName ??
+            '',
+      );
+    } catch (error) {
+      _rethrowFriendlyError(error);
     }
   }
 
@@ -97,8 +155,13 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<void> signOut() async {
     try {
       await _client.auth.signOut();
-    } on AuthException catch (error) {
-      throw BackendException(_friendlyAuthError(error.message));
+      if (_googleInitFuture != null) {
+        try {
+          await GoogleSignIn.instance.signOut();
+        } catch (_) {}
+      }
+    } catch (error) {
+      _rethrowFriendlyError(error);
     }
   }
 
@@ -106,8 +169,8 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<void> resetPassword(String email) async {
     try {
       await _client.auth.resetPasswordForEmail(email.trim().toLowerCase());
-    } on AuthException catch (error) {
-      throw BackendException(_friendlyAuthError(error.message));
+    } catch (error) {
+      _rethrowFriendlyError(error);
     }
   }
 
@@ -124,8 +187,8 @@ class SupabaseAuthRepository implements AuthRepository {
           .maybeSingle();
       if (row == null) return null;
       return UserProfile.fromJson(row);
-    } on PostgrestException catch (error) {
-      throw BackendException(_friendlyPostgrestError(error.message));
+    } catch (error) {
+      _rethrowFriendlyError(error);
     }
   }
 
@@ -147,8 +210,8 @@ class SupabaseAuthRepository implements AuthRepository {
           .select('id, role, full_name, email, avatar_url')
           .single();
       return UserProfile.fromJson(row);
-    } on PostgrestException catch (error) {
-      throw BackendException(_friendlyPostgrestError(error.message));
+    } catch (error) {
+      _rethrowFriendlyError(error);
     }
   }
 
@@ -166,8 +229,8 @@ class SupabaseAuthRepository implements AuthRepository {
           .limit(1)
           .maybeSingle();
       return row != null;
-    } on PostgrestException catch (error) {
-      throw BackendException(_friendlyPostgrestError(error.message));
+    } catch (error) {
+      _rethrowFriendlyError(error);
     }
   }
 
@@ -198,6 +261,78 @@ class SupabaseAuthRepository implements AuthRepository {
       fullName: fallbackFullName,
       email: fallbackEmail,
     );
+  }
+
+  Never _rethrowFriendlyError(Object error) {
+    if (error is BackendException) {
+      throw error;
+    }
+    if (error is GoogleSignInException) {
+      if (error.code == GoogleSignInExceptionCode.canceled) {
+        throw const BackendException(
+          'Google sign-in was cancelled.',
+          code: 'GOOGLE_SIGN_IN_CANCELLED',
+        );
+      }
+      final description = error.description ?? '';
+      if (_isNetworkErrorMessage(description)) {
+        throw const BackendException(
+          'No internet connection. Please check your network and try again.',
+          code: 'NETWORK_ERROR',
+        );
+      }
+      throw BackendException(
+        description.isNotEmpty
+            ? description
+            : 'Google sign-in failed. Please try again.',
+      );
+    }
+    if (error is SocketException ||
+        error is HandshakeException ||
+        error is TimeoutException) {
+      throw const BackendException(
+        'No internet connection. Please check your network and try again.',
+        code: 'NETWORK_ERROR',
+      );
+    }
+    if (error is AuthException) {
+      if (_isNetworkErrorMessage(error.message)) {
+        throw const BackendException(
+          'No internet connection. Please check your network and try again.',
+          code: 'NETWORK_ERROR',
+        );
+      }
+      throw BackendException(_friendlyAuthError(error.message));
+    }
+    if (error is PostgrestException) {
+      if (_isNetworkErrorMessage(error.message)) {
+        throw const BackendException(
+          'No internet connection. Please check your network and try again.',
+          code: 'NETWORK_ERROR',
+        );
+      }
+      throw BackendException(_friendlyPostgrestError(error.message));
+    }
+    if (_isNetworkErrorMessage(error.toString())) {
+      throw const BackendException(
+        'No internet connection. Please check your network and try again.',
+        code: 'NETWORK_ERROR',
+      );
+    }
+    throw BackendException(error.toString());
+  }
+
+  bool _isNetworkErrorMessage(String raw) {
+    final lower = raw.toLowerCase();
+    return lower.contains('socketexception') ||
+        lower.contains('failed host lookup') ||
+        lower.contains('clientexception') ||
+        lower.contains('network is unreachable') ||
+        lower.contains('connection refused') ||
+        lower.contains('connection reset') ||
+        lower.contains('connection closed') ||
+        lower.contains('handshakeexception') ||
+        lower.contains('timed out');
   }
 
   String _friendlyAuthError(String raw) {

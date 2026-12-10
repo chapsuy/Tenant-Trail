@@ -76,6 +76,24 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<UserProfile> signInWithGoogle() async {
+    const email = 'google.user@tenanttrail.dev';
+    var profile = _store.findProfileByEmail(email);
+    if (profile == null) {
+      final userId = _store.nextId('user');
+      profile = UserProfile(
+        id: userId,
+        fullName: 'Google User',
+        email: email,
+        role: null,
+      );
+      _store.profiles[userId] = profile;
+    }
+    _store.setCurrentUserId(profile.id);
+    return profile;
+  }
+
+  @override
   Future<void> signOut() async {
     _store.setCurrentUserId(null);
   }

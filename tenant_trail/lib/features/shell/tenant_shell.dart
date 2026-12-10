@@ -55,7 +55,7 @@ class _TenantShellState extends State<TenantShell> {
           onIssueTap: (issue) => openIssueDetails(
             context: context,
             issueId: issue.id,
-            role: UserRole.landlord,
+            role: UserRole.tenant,
           ),
           ),
           TenantProfileScreen(onLogout: _logout),
