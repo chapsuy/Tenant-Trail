@@ -1,7 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../backend/models/issue.dart';
+import '../../../backend/models/profile_models.dart';
+import '../../../backend/providers.dart';
 import 'landlord_home_provider.dart';
 import 'widgets/landlord_header_section.dart';
 import 'widgets/pending_requests_section.dart';
@@ -154,6 +157,188 @@ class _LandlordHomeScreenState extends ConsumerState<LandlordHomeScreen> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _showUnitDetails(
+    BuildContext context,
+    WidgetRef ref,
+    PropertyUnit uiUnit,
+  ) async {
+    final managedFuture = ref
+        .read(profileRepositoryProvider)
+        .listLandlordManagedUnits();
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFFFAF9F6),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            child: FutureBuilder<List<LandlordManagedUnit>>(
+              future: managedFuture,
+              builder: (context, snapshot) {
+                LandlordManagedUnit? matched;
+                final list = snapshot.data;
+                if (list != null) {
+                  for (final item in list) {
+                    if (item.unit.id == uiUnit.id) {
+                      matched = item;
+                      break;
+                    }
+                  }
+                }
+                final tenant = matched?.activeTenant;
+                final invite = matched?.pendingInvite;
+
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE8F1EC),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.apartment_rounded,
+                            color: Color(0xFF236138),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                uiUnit.name,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF1E293B),
+                                ),
+                              ),
+                              Text(
+                                uiUnit.openIssues == 0
+                                    ? 'No open issues'
+                                    : '${uiUnit.openIssues} open issue(s)',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: uiUnit.openIssues == 0
+                                      ? const Color(0xFF236138)
+                                      : const Color(0xFFC85A28),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    _unitDetailRow(
+                      Icons.location_on_outlined,
+                      'Address',
+                      uiUnit.address,
+                    ),
+                    const Divider(height: 22, color: Color(0xFFEAECE9)),
+                    if (snapshot.connectionState == ConnectionState.waiting)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: LinearProgressIndicator(
+                          color: Color(0xFF236138),
+                        ),
+                      )
+                    else if (tenant != null)
+                      _unitDetailRow(
+                        Icons.person_outline_rounded,
+                        'Active Tenant',
+                        tenant.email.isEmpty
+                            ? tenant.fullName
+                            : '${tenant.fullName} (${tenant.email})',
+                      )
+                    else if (invite != null)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _unitDetailRow(
+                              Icons.mark_email_unread_outlined,
+                              'Pending Invite (${invite.tenantEmail})',
+                              'Code: ${invite.code}',
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: () async {
+                              await Clipboard.setData(
+                                ClipboardData(text: invite.code),
+                              );
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Invite code copied!'),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.copy_rounded, size: 16),
+                            label: const Text('Copy'),
+                          ),
+                        ],
+                      )
+                    else
+                      _unitDetailRow(
+                        Icons.person_off_outlined,
+                        'Tenant',
+                        'No active tenant or pending invite',
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _unitDetailRow(IconData icon, String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: const Color(0xFF236138)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF615E56),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF1E293B),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final homeData = ref.watch(landlordHomeProvider);
@@ -277,9 +462,7 @@ class _LandlordHomeScreenState extends ConsumerState<LandlordHomeScreen> {
             units: filteredUnits,
             isFiltered: _selectedFilter != UnitFilter.all,
             onFilterPressed: () => _showUnitFilter(context),
-            onUnitPressed: (unit) {
-              _showMessage(context, '${unit.name} details are coming soon.');
-            },
+            onUnitPressed: (unit) => _showUnitDetails(context, ref, unit),
           ),
         ),
       ],

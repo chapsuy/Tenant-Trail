@@ -5,6 +5,8 @@ class AppConfig {
     required this.mode,
     required this.supabaseUrl,
     required this.supabaseAnonKey,
+    this.googleWebClientId = '',
+    this.googleIosClientId = '',
   });
 
   factory AppConfig.fromEnvironment() {
@@ -15,6 +17,14 @@ class AppConfig {
     const url = String.fromEnvironment('SUPABASE_URL', defaultValue: '');
     const anonKey = String.fromEnvironment(
       'SUPABASE_ANON_KEY',
+      defaultValue: '',
+    );
+    const googleWebClientId = String.fromEnvironment(
+      'GOOGLE_WEB_CLIENT_ID',
+      defaultValue: '',
+    );
+    const googleIosClientId = String.fromEnvironment(
+      'GOOGLE_IOS_CLIENT_ID',
       defaultValue: '',
     );
 
@@ -30,12 +40,16 @@ class AppConfig {
       mode: mode,
       supabaseUrl: url.trim(),
       supabaseAnonKey: anonKey.trim(),
+      googleWebClientId: googleWebClientId.trim(),
+      googleIosClientId: googleIosClientId.trim(),
     );
   }
 
   final BackendMode mode;
   final String supabaseUrl;
   final String supabaseAnonKey;
+  final String googleWebClientId;
+  final String googleIosClientId;
 
   bool get isMock => mode == BackendMode.mock;
   bool get isCloud => mode == BackendMode.cloud;

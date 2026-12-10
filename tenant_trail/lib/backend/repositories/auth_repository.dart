@@ -19,6 +19,8 @@ abstract class AuthRepository {
     required String password,
   });
 
+  Future<UserProfile> signInWithGoogle();
+
   Future<void> signOut();
 
   Future<void> resetPassword(String email);

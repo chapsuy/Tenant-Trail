@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/widgets/tenant_trail_branding.dart';
 import '../../../backend/models/issue.dart';
+import '../../../backend/models/profile_models.dart';
+import '../../../backend/models/unit.dart';
+import '../../../backend/providers.dart';
 import 'tenant_home_provider.dart';
 import 'widgets/residence_card.dart';
 import 'widgets/issue_statistics.dart';
@@ -96,7 +99,7 @@ class TenantHomeScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    data: (data) => _buildHomeContent(data),
+                    data: (data) => _buildHomeContent(context, ref, data),
                   ),
                 ),
               ],
@@ -107,7 +110,165 @@ class TenantHomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildHomeContent(TenantHomeData data) {
+  Future<void> _showResidenceDetails(
+    BuildContext context,
+    WidgetRef ref,
+    TenantHomeData data,
+    Unit unit,
+  ) async {
+    final detailsFuture = ref
+        .read(profileRepositoryProvider)
+        .getTenantUnitDetails();
+    final nickname = unit.nickname?.trim() ?? '';
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFFFAF9F6),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            child: FutureBuilder<TenantUnitDetails?>(
+              future: detailsFuture,
+              builder: (context, snapshot) {
+                final landlord = snapshot.data?.landlord;
+                final landlordName =
+                    (landlord?.fullName.trim().isNotEmpty ?? false)
+                    ? landlord!.fullName.trim()
+                    : 'Landlord';
+                final landlordEmail = landlord?.email.trim() ?? '';
+
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF236138)
+                                .withValues(alpha: 0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.home_rounded,
+                            color: Color(0xFF236138),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                nickname.isEmpty
+                                    ? 'Unit ${unit.unitNumber}'
+                                    : '${unit.unitNumber} - $nickname',
+                                style: const TextStyle(
+                                  fontFamily: 'Manrope',
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF1E293B),
+                                ),
+                              ),
+                              const Text(
+                                'Active Tenancy',
+                                style: TextStyle(
+                                  fontFamily: 'Manrope',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF236138),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    _detailRow(
+                      Icons.location_on_outlined,
+                      'Address',
+                      unit.address,
+                    ),
+                    const Divider(height: 22, color: Color(0xFFEAECE9)),
+                    _detailRow(
+                      Icons.assignment_outlined,
+                      'Issues',
+                      '${data.openCount} open • ${data.resolvedCount} resolved',
+                    ),
+                    const Divider(height: 22, color: Color(0xFFEAECE9)),
+                    if (snapshot.connectionState == ConnectionState.waiting)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: LinearProgressIndicator(
+                          color: Color(0xFF236138),
+                        ),
+                      )
+                    else
+                      _detailRow(
+                        Icons.person_outline_rounded,
+                        'Landlord',
+                        landlordEmail.isEmpty
+                            ? landlordName
+                            : '$landlordName ($landlordEmail)',
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _detailRow(IconData icon, String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: const Color(0xFF236138)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  fontFamily: 'Manrope',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF615E56),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontFamily: 'Manrope',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF1E293B),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHomeContent(
+    BuildContext context,
+    WidgetRef ref,
+    TenantHomeData data,
+  ) {
     final unit = data.unit;
     final nickname = unit?.nickname?.trim() ?? '';
 
@@ -143,6 +304,7 @@ class TenantHomeScreen extends ConsumerWidget {
                 ? 'Unit ${unit.unitNumber}'
                 : '${unit.unitNumber} - $nickname',
             address: unit.address,
+            onTap: () => _showResidenceDetails(context, ref, data, unit),
           )
         else
           _buildEmptyCard(
