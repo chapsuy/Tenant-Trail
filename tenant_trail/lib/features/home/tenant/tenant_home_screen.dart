@@ -8,12 +8,19 @@ import '../../../backend/models/issue.dart';
 import '../../../backend/models/profile_models.dart';
 import '../../../backend/models/unit.dart';
 import '../../../backend/providers.dart';
+import '../../../backend/models/enums.dart';
+import '../../issue_details/open_issue_details.dart';
 import 'tenant_home_provider.dart';
 import 'widgets/residence_card.dart';
 import 'widgets/issue_statistics.dart';
 
 class TenantHomeScreen extends ConsumerWidget {
-  const TenantHomeScreen({super.key});
+  const TenantHomeScreen({
+    super.key,
+    this.onViewAllActivityPressed,
+  });
+
+  final VoidCallback? onViewAllActivityPressed;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -323,15 +330,41 @@ class TenantHomeScreen extends ConsumerWidget {
         const SizedBox(height: 28),
 
         // Recent activity
-        const Text(
-          'Recent Activity',
-          style: TextStyle(
-            fontFamily: 'Manrope',
-            fontWeight: FontWeight.w800,
-            fontSize: 22,
-            color: Colors.black,
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Recent Activity',
+              style: TextStyle(
+                fontFamily: 'Manrope',
+                fontWeight: FontWeight.w800,
+                fontSize: 22,
+                color: Colors.black,
+              ),
+            ),
+            TextButton(
+              onPressed: onViewAllActivityPressed,
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFF236138),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 4,
+                ),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text(
+                'View All',
+                style: TextStyle(
+                  fontFamily: 'Manrope',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
         ),
+
         const SizedBox(height: 12),
 
         if (data.recentIssues.isEmpty)
@@ -340,10 +373,14 @@ class TenantHomeScreen extends ConsumerWidget {
             message: 'No recent activity yet.',
           )
         else
-          ...data.recentIssues.map(
-            (issue) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _buildActivityCard(issue),
+          ...List.generate(
+            data.recentIssues.length,
+            (index) => _buildActivityCard(
+              context,
+              ref,
+              data.recentIssues[index],
+              isFirst: index == 0,
+              isLast: index == data.recentIssues.length - 1,
             ),
           ),
       ],
@@ -376,59 +413,208 @@ class TenantHomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildActivityCard(Issue issue) {
-    final date = issue.updatedAt.toLocal();
-    final dateLabel = '${date.month}/${date.day}/${date.year}';
+  Widget _buildActivityCard(
+    BuildContext context,
+    WidgetRef ref,
+    Issue issue, {
+    required bool isFirst,
+    required bool isLast,
+  }) {
+    const brandGreen = Color(0xFF236138);
+    const issueOrange = Color(0xFFC85A28);
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
-      ),
+    final date = issue.updatedAt.toLocal();
+    final now = DateTime.now();
+
+    final isToday =
+        date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day;
+
+    final hour = date.hour % 12 == 0 ? 12 : date.hour % 12;
+    final minute = date.minute.toString().padLeft(2, '0');
+    final period = date.hour >= 12 ? 'PM' : 'AM';
+
+    final timeLabel = '$hour:$minute $period';
+
+    final dateLabel = isToday
+        ? 'Today, $timeLabel'
+        : '${date.month}/${date.day}/${date.year}, $timeLabel';
+
+    final Color statusColor;
+
+    switch (issue.status) {
+      case IssueStatus.reported:
+        statusColor = issueOrange;
+        break;
+
+      case IssueStatus.acknowledged:
+      case IssueStatus.scheduled:
+      case IssueStatus.inProgress:
+        statusColor = const Color(0xFF427EAF);
+        break;
+
+      case IssueStatus.resolved:
+        statusColor = brandGreen;
+        break;
+
+      case IssueStatus.declined:
+        statusColor = const Color(0xFFB94A48);
+        break;
+    }
+
+    return IntrinsicHeight(
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: const Color(0xFF236138).withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.assignment_outlined,
-              color: Color(0xFF236138),
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          // Vertical timeline indicator
+          SizedBox(
+            width: 24,
+            child: Stack(
+              alignment: Alignment.topCenter,
               children: [
-                Text(
-                  issue.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Manrope',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                    color: Colors.black,
+                if (!isLast)
+                  Positioned(
+                    top: 14,
+                    bottom: 0,
+                    child: Container(
+                      width: 2,
+                      color: const Color(0xFF236138)
+                          .withValues(alpha: 0.18),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${issue.status.label} • $dateLabel',
-                  style: const TextStyle(
-                    fontFamily: 'Manrope',
-                    fontSize: 12,
-                    color: Color(0xFF615E56),
+
+                Positioned(
+                  top: 6,
+                  child: Container(
+                    width: 15,
+                    height: 15,
+                    decoration: BoxDecoration(
+                      color: isFirst
+                          ? const Color(0xFFFDF9F5)
+                          : statusColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: statusColor,
+                        width: 2,
+                      ),
+                    ),
                   ),
                 ),
               ],
+            ),
+          ),
+
+          const SizedBox(width: 10),
+
+          // Activity card
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: isLast ? 0 : 16,
+              ),
+              child: Material(
+                color: Colors.white.withValues(alpha: 0.65),
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () async {
+                    await openIssueDetails(
+                      context: context,
+                      issueId: issue.id,
+                      role: UserRole.tenant,
+                    );
+
+                    if (!context.mounted) return;
+
+                    ref.invalidate(tenantHomeProvider);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment:
+                          CrossAxisAlignment.start,
+                      children: [
+                        // Issue title and status
+                        Row(
+                          crossAxisAlignment:
+                              CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                issue.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontFamily: 'Manrope',
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF1E293B),
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(width: 8),
+
+                            Container(
+                              padding:
+                                  const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: statusColor.withValues(
+                                  alpha: 0.10,
+                                ),
+                                borderRadius:
+                                    BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                issue.status.label,
+                                style: TextStyle(
+                                  fontFamily: 'Manrope',
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: statusColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        // Issue description
+                        if (issue.description.trim().isNotEmpty) ...[
+                          const SizedBox(height: 6),
+
+                          Text(
+                            issue.description,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'Manrope',
+                              fontSize: 12,
+                              height: 1.4,
+                              color: Color(0xFF615E56),
+                            ),
+                          ),
+                        ],
+
+                        const SizedBox(height: 10),
+
+                        // Last updated date and time
+                        Text(
+                          dateLabel,
+                          style: TextStyle(
+                            fontFamily: 'Manrope',
+                            fontSize: 10,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ],
