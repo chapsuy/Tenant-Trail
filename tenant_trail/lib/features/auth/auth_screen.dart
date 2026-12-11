@@ -9,6 +9,7 @@ import '../shell/landlord_shell.dart';
 import '../shell/tenant_shell.dart';
 import 'choose_role_screen.dart';
 import 'tenant_signup_screen.dart';
+import 'widgets/auth_background.dart';
 import 'widgets/auth_progress_trail.dart';
 import 'widgets/legal_documents.dart';
 
@@ -106,9 +107,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         );
         if (!mounted) return;
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (context) => const ChooseRoleScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const ChooseRoleScreen()),
         );
       } else {
         await authRepo.signInWithEmail(
@@ -174,16 +173,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (!mounted) return;
       if (error.code == 'GOOGLE_SIGN_IN_CANCELLED') return;
       setState(() => _errorMessage = error.message);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
     } catch (_) {
       if (!mounted) return;
       const message = 'Could not sign in with Google. Please try again.';
       setState(() => _errorMessage = message);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text(message)));
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);
@@ -331,37 +328,47 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFA9D7BE),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: (constraints.maxHeight - 22).clamp(
-                    0.0,
-                    double.infinity,
+      body: AuthBackground(
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: (constraints.maxHeight - 22).clamp(
+                      0.0,
+                      double.infinity,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const TenantTrailBranding(
+                        logoSize: 76,
+                        showTitle: true,
+                        showTagline: true,
+                        enableHero: true,
+                      ),
+                      const SizedBox(height: 12),
+                      _RouteCardEntrance(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _buildAuthCard(),
+                            const SizedBox(height: 12),
+                            _buildFooter(),
+                            const SizedBox(height: 8),
+                            const AuthProgressTrail(currentStep: 1),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const TenantTrailBranding(
-                      logoSize: 76,
-                      showTitle: true,
-                      showTagline: true,
-                    ),
-                    const SizedBox(height: 12),
-                    _buildAuthCard(),
-                    const SizedBox(height: 12),
-                    _buildFooter(),
-                    const SizedBox(height: 8),
-                    const AuthProgressTrail(currentStep: 1),
-                  ],
-                ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -371,10 +378,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(maxWidth: 350),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 28,
-        vertical: 18,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(32),
@@ -681,10 +685,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(48),
-                borderSide: const BorderSide(
-                  color: _green,
-                  width: 1,
-                ),
+                borderSide: const BorderSide(color: _green, width: 1),
               ),
             ),
           ),
@@ -733,9 +734,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         style: OutlinedButton.styleFrom(
           backgroundColor: Colors.white.withValues(alpha: 0.55),
           foregroundColor: _textColor,
-          side: BorderSide(
-            color: _borderColor.withValues(alpha: 0.4),
-          ),
+          side: BorderSide(color: _borderColor.withValues(alpha: 0.4)),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(48),
           ),
@@ -743,11 +742,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset(
-              'assets/images/google_logo.png',
-              width: 20,
-              height: 20,
-            ),
+            Image.asset('assets/images/google_logo.png', width: 20, height: 20),
             const SizedBox(width: 10),
             const Flexible(
               child: Text(
@@ -838,6 +833,64 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _RouteCardEntrance extends StatefulWidget {
+  const _RouteCardEntrance({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_RouteCardEntrance> createState() => _RouteCardEntranceState();
+}
+
+class _RouteCardEntranceState extends State<_RouteCardEntrance> {
+  Animation<double>? _parentAnimation;
+  CurvedAnimation? _curvedAnimation;
+  Animation<Offset>? _slideAnimation;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final routeAnimation = ModalRoute.of(context)?.animation;
+    if (routeAnimation != _parentAnimation) {
+      _curvedAnimation?.dispose();
+      _parentAnimation = routeAnimation;
+      if (routeAnimation != null) {
+        _curvedAnimation = CurvedAnimation(
+          parent: routeAnimation,
+          curve: const Interval(0.22, 1.0, curve: Curves.easeOutCubic),
+          reverseCurve: Curves.easeInCubic,
+        );
+        _slideAnimation = Tween<Offset>(
+          begin: const Offset(0, 0.06),
+          end: Offset.zero,
+        ).animate(_curvedAnimation!);
+      } else {
+        _curvedAnimation = null;
+        _slideAnimation = null;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _curvedAnimation?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fade = _curvedAnimation;
+    final slide = _slideAnimation;
+    if (fade == null || slide == null) {
+      return widget.child;
+    }
+    return FadeTransition(
+      opacity: fade,
+      child: SlideTransition(position: slide, child: widget.child),
     );
   }
 }

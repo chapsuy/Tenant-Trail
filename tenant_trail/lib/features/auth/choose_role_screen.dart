@@ -9,6 +9,7 @@ import '../home/tenant/tenant_home_provider.dart';
 import 'auth_screen.dart';
 import 'landlord_signup_screen.dart';
 import 'tenant_signup_screen.dart';
+import 'widgets/auth_background.dart';
 import 'widgets/auth_progress_trail.dart';
 
 class ChooseRoleScreen extends ConsumerStatefulWidget {
@@ -33,9 +34,7 @@ class _ChooseRoleScreenState extends ConsumerState<ChooseRoleScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFFF1F7F2),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(
           'Continue as ${role.label}?',
           style: const TextStyle(
@@ -93,15 +92,11 @@ class _ChooseRoleScreenState extends ConsumerState<ChooseRoleScreen> {
       final Widget nextScreen = role == UserRole.landlord
           ? const LandlordSignupScreen()
           : const TenantSignupScreen();
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => nextScreen),
-      );
+      Navigator.push(context, MaterialPageRoute(builder: (_) => nextScreen));
     } on BackendException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -122,9 +117,7 @@ class _ChooseRoleScreenState extends ConsumerState<ChooseRoleScreen> {
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(
-        builder: (context) => const AuthScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const AuthScreen()),
     );
   }
 
@@ -132,64 +125,72 @@ class _ChooseRoleScreenState extends ConsumerState<ChooseRoleScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _background,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight - 44,
+      body: AuthBackground(
+        child: SafeArea(
+          child: Stack(
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = constraints.maxHeight < 700;
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight - 44,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: _buildBackButton(),
+                              ),
+                              SizedBox(height: compact ? 24 : 36),
+                              _buildHeading(),
+                              SizedBox(height: compact ? 24 : 32),
+                              _buildRoleCard(
+                                title: 'Landlord',
+                                description:
+                                    'Create a unit and invite your tenant',
+                                imagePath:
+                                    'assets/images/c_role_landlord_icon.png',
+                                onTap: () => _selectRole(UserRole.landlord),
+                              ),
+                              const SizedBox(height: 16),
+                              _buildRoleCard(
+                                title: 'Tenant',
+                                description: 'Join a unit using an invite code',
+                                imagePath:
+                                    'assets/images/c_role_tenant_icon.png',
+                                onTap: () => _selectRole(UserRole.tenant),
+                              ),
+                              const SizedBox(height: 24),
+                            ],
+                          ),
+                          const Center(
+                            child: AuthProgressTrail(currentStep: 2),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildBackButton(),
-                            const SizedBox(height: 36),
-                            _buildHeading(),
-                            const SizedBox(height: 36),
-                            _buildRoleCard(
-                              title: 'Landlord',
-                              description: 'Create a unit and invite your tenant',
-                              imagePath:
-                                  'assets/images/c_role_landlord_icon.png',
-                              onTap: () => _selectRole(UserRole.landlord),
-                            ),
-                            const SizedBox(height: 16),
-                            _buildRoleCard(
-                              title: 'Tenant',
-                              description: 'Join a unit using an invite code',
-                              imagePath: 'assets/images/c_role_tenant_icon.png',
-                              onTap: () => _selectRole(UserRole.tenant),
-                            ),
-                            const SizedBox(height: 24),
-                          ],
-                        ),
-                        const Center(
-                          child: AuthProgressTrail(currentStep: 2),
-                        ),
-                      ],
+                  );
+                },
+              ),
+              if (_isSaving)
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: Colors.black.withValues(alpha: 0.15),
+                    child: const Center(
+                      child: CircularProgressIndicator(color: _darkGreen),
                     ),
-                  ),
-                );
-              },
-            ),
-            if (_isSaving)
-              Positioned.fill(
-                child: ColoredBox(
-                  color: Colors.black.withValues(alpha: 0.15),
-                  child: const Center(
-                    child: CircularProgressIndicator(color: _darkGreen),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -212,21 +213,18 @@ class _ChooseRoleScreenState extends ConsumerState<ChooseRoleScreen> {
           ],
         ),
         alignment: Alignment.center,
-        child: const Icon(
-          Icons.chevron_left,
-          size: 24,
-          color: _green,
-        ),
+        child: const Icon(Icons.chevron_left, size: 24, color: _green),
       ),
     );
   }
 
   Widget _buildHeading() {
     return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
           'Choose your role',
+          textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: 'Manrope',
             fontWeight: FontWeight.w800,
@@ -238,6 +236,7 @@ class _ChooseRoleScreenState extends ConsumerState<ChooseRoleScreen> {
         SizedBox(height: 12),
         Text(
           "Select how you'll be using Tenant Trail",
+          textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: 'Manrope',
             fontWeight: FontWeight.w400,
@@ -255,24 +254,32 @@ class _ChooseRoleScreenState extends ConsumerState<ChooseRoleScreen> {
     required String imagePath,
     required VoidCallback onTap,
   }) {
-    return Center(
-      child: _RoleCard(
-        title: title,
-        description: description,
-        imagePath: imagePath,
-        onTap: onTap,
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cardWidth = constraints.maxWidth.clamp(0.0, 326.0);
+        return Center(
+          child: _RoleCard(
+            width: cardWidth,
+            title: title,
+            description: description,
+            imagePath: imagePath,
+            onTap: onTap,
+          ),
+        );
+      },
     );
   }
 }
 
 class _RoleCard extends StatefulWidget {
+  final double width;
   final String title;
   final String description;
   final String imagePath;
   final VoidCallback onTap;
 
   const _RoleCard({
+    required this.width,
     required this.title,
     required this.description,
     required this.imagePath,
@@ -298,7 +305,7 @@ class _RoleCardState extends State<_RoleCard> {
         duration: const Duration(milliseconds: 140),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 140),
-          width: 326,
+          width: widget.width,
           constraints: const BoxConstraints(minHeight: 164),
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
