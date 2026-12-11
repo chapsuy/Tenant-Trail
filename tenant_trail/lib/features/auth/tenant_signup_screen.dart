@@ -7,6 +7,7 @@ import '../../backend/providers.dart';
 import '../../core/widgets/tenant_trail_branding.dart';
 import '../shell/tenant_shell.dart';
 import 'auth_screen.dart';
+import 'widgets/auth_background.dart';
 import 'widgets/auth_progress_trail.dart';
 
 class TenantSignupScreen extends ConsumerStatefulWidget {
@@ -95,10 +96,10 @@ class _TenantSignupScreenState extends ConsumerState<TenantSignupScreen> {
     final isMockMode = ref.read(appConfigProvider).isMock;
     final helpText = isMockMode
         ? 'Ask your landlord for the 6-digit invitation code for your rental unit.\n\n'
-            'Mock Mode tip: use demo code ${DemoAuthCredentials.validInviteCode} to join Unit 1C.'
+              'Mock Mode tip: use demo code ${DemoAuthCredentials.validInviteCode} to join Unit 1C.'
         : 'Ask your landlord for the 6-digit invitation '
-            'code for your rental unit. You will need this '
-            'code to join your unit on Tenant Trail.';
+              'code for your rental unit. You will need this '
+              'code to join your unit on Tenant Trail.';
 
     showDialog<void>(
       context: context,
@@ -153,7 +154,9 @@ class _TenantSignupScreenState extends ConsumerState<TenantSignupScreen> {
     await ref.read(authRepositoryProvider).signOut();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const AuthScreen(initialIsSignUp: false)),
+      MaterialPageRoute(
+        builder: (_) => const AuthScreen(initialIsSignUp: false),
+      ),
       (route) => false,
     );
   }
@@ -162,66 +165,61 @@ class _TenantSignupScreenState extends ConsumerState<TenantSignupScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _background,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                24,
-                20,
-                24,
-                24,
-              ),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight > 44
-                      ? constraints.maxHeight - 44
-                      : 0,
-                ),
-                child: IntrinsicHeight(
-                  child: Column(
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: _buildBackButton(),
-                      ),
-                      const SizedBox(height: 40),
-                      const TenantTrailBranding(
-                        logoSize: 88,
-                        showTitle: false,
-                        showTagline: false,
-                      ),
-                      const SizedBox(height: 24),
-                      _buildHeading(),
-                      const SizedBox(height: 32),
-                      _buildCodeInput(),
-                      if (_errorMessage != null) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          _errorMessage!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontFamily: 'Manrope',
-                            fontSize: 12,
-                            color: Color(0xFFB3261E),
-                          ),
+      body: AuthBackground(
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: constraints.maxHeight > 44
+                        ? constraints.maxHeight - 44
+                        : 0,
+                  ),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: _buildBackButton(),
                         ),
+                        const SizedBox(height: 40),
+                        const TenantTrailBranding(
+                          logoSize: 88,
+                          showTitle: false,
+                          showTagline: false,
+                        ),
+                        const SizedBox(height: 24),
+                        _buildHeading(),
+                        const SizedBox(height: 32),
+                        _buildCodeInput(),
+                        if (_errorMessage != null) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            _errorMessage!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFamily: 'Manrope',
+                              fontSize: 12,
+                              color: Color(0xFFB3261E),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 32),
+                        _buildJoinButton(),
+                        const SizedBox(height: 16),
+                        _buildHelpLink(),
+                        const SizedBox(height: 32),
+                        const Spacer(),
+                        const AuthProgressTrail(currentStep: 3),
                       ],
-                      const SizedBox(height: 32),
-                      _buildJoinButton(),
-                      const SizedBox(height: 16),
-                      _buildHelpLink(),
-                      const SizedBox(height: 32),
-                      const Spacer(),
-                      const AuthProgressTrail(
-                        currentStep: 3,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -244,11 +242,7 @@ class _TenantSignupScreenState extends ConsumerState<TenantSignupScreen> {
           ],
         ),
         alignment: Alignment.center,
-        child: const Icon(
-          Icons.chevron_left,
-          size: 24,
-          color: _green,
-        ),
+        child: const Icon(Icons.chevron_left, size: 24, color: _green),
       ),
     );
   }
@@ -299,14 +293,9 @@ class _TenantSignupScreenState extends ConsumerState<TenantSignupScreen> {
                 keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.done,
                 maxLength: 6,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                ],
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 showCursor: false,
-                style: const TextStyle(
-                  color: Colors.transparent,
-                  fontSize: 1,
-                ),
+                style: const TextStyle(color: Colors.transparent, fontSize: 1),
                 decoration: const InputDecoration(
                   border: InputBorder.none,
                   counterText: '',
@@ -330,21 +319,17 @@ class _TenantSignupScreenState extends ConsumerState<TenantSignupScreen> {
 
                     return Expanded(
                       child: Container(
-                        margin: EdgeInsets.only(
-                          right: index == 5 ? 0 : 8,
-                        ),
+                        margin: EdgeInsets.only(right: index == 5 ? 0 : 8),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(
-                            alpha: 0.7,
-                          ),
+                          color: Colors.white.withValues(alpha: 0.7),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: _errorMessage != null
                                 ? const Color(0xFFB3261E)
                                 : isActive
-                                    ? _green
-                                    : _borderColor,
+                                ? _green
+                                : _borderColor,
                             width: isActive ? 1.5 : 1,
                           ),
                         ),

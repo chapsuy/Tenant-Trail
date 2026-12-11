@@ -5,6 +5,7 @@ import '../../backend/models/backend_exception.dart';
 import '../../backend/providers.dart';
 import '../../core/widgets/tenant_trail_branding.dart';
 import 'auth_screen.dart';
+import 'widgets/auth_background.dart';
 
 class ResetPasswordScreen extends ConsumerStatefulWidget {
   const ResetPasswordScreen({super.key});
@@ -117,30 +118,32 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFA9D7BE),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight - 44,
+      body: AuthBackground(
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: constraints.maxHeight - 44,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const TenantTrailBranding(
+                        logoSize: 88,
+                        showTitle: true,
+                        showTagline: false,
+                      ),
+                      const SizedBox(height: 20),
+                      _buildCard(),
+                    ],
+                  ),
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const TenantTrailBranding(
-                      logoSize: 88,
-                      showTitle: true,
-                      showTagline: false,
-                    ),
-                    const SizedBox(height: 20),
-                    _buildCard(),
-                  ],
-                ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -359,10 +362,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(48),
-                borderSide: const BorderSide(
-                  color: _green,
-                  width: 1,
-                ),
+                borderSide: const BorderSide(color: _green, width: 1),
               ),
             ),
           ),

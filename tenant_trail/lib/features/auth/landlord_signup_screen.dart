@@ -7,6 +7,7 @@ import '../../backend/models/invite.dart';
 import '../../backend/providers.dart';
 import '../../core/widgets/tenant_trail_branding.dart';
 import '../shell/landlord_shell.dart';
+import 'widgets/auth_background.dart';
 import 'widgets/auth_progress_trail.dart';
 
 class LandlordSignupScreen extends ConsumerStatefulWidget {
@@ -216,81 +217,81 @@ class _LandlordSignupScreenState extends ConsumerState<LandlordSignupScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _background,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight > 44
-                      ? constraints.maxHeight - 44
-                      : 0,
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildBackButton(),
-                        const SizedBox(height: 24),
-                        const Center(
-                          child: TenantTrailBranding(
-                            logoSize: 88,
-                            showTitle: false,
-                            showTagline: false,
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        _buildHeading(),
-                        const SizedBox(height: 24),
-                        _buildFormCard(),
-                        const SizedBox(height: 16),
-                        _buildInfoCard(
-                          icon: Icons.verified_user_outlined,
-                          title: 'Secure Trail',
-                          description:
-                              'Unique invite codes help ensure only '
-                              'your invited tenant can access this '
-                              "unit's shared record.",
-                        ),
-                        const SizedBox(height: 12),
-                        _buildInfoCard(
-                          icon: Icons.auto_awesome_outlined,
-                          title: 'Instant Setup',
-                          description:
-                              'Once joined, your tenant can view '
-                              'and report issues for this unit.',
-                        ),
-                        if (_errorMessage != null) ...[
-                          const SizedBox(height: 16),
-                          Center(
-                            child: Text(
-                              _errorMessage!,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontFamily: 'Manrope',
-                                fontSize: 12,
-                                color: Color(0xFFB3261E),
-                              ),
+      body: AuthBackground(
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: constraints.maxHeight > 44
+                        ? constraints.maxHeight - 44
+                        : 0,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildBackButton(),
+                          const SizedBox(height: 24),
+                          const Center(
+                            child: TenantTrailBranding(
+                              logoSize: 88,
+                              showTitle: false,
+                              showTagline: false,
                             ),
                           ),
+                          const SizedBox(height: 24),
+                          _buildHeading(),
+                          const SizedBox(height: 24),
+                          _buildFormCard(),
+                          const SizedBox(height: 16),
+                          _buildInfoCard(
+                            icon: Icons.verified_user_outlined,
+                            title: 'Secure Trail',
+                            description:
+                                'Unique invite codes help ensure only '
+                                'your invited tenant can access this '
+                                "unit's shared record.",
+                          ),
+                          const SizedBox(height: 12),
+                          _buildInfoCard(
+                            icon: Icons.auto_awesome_outlined,
+                            title: 'Instant Setup',
+                            description:
+                                'Once joined, your tenant can view '
+                                'and report issues for this unit.',
+                          ),
+                          if (_errorMessage != null) ...[
+                            const SizedBox(height: 16),
+                            Center(
+                              child: Text(
+                                _errorMessage!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontFamily: 'Manrope',
+                                  fontSize: 12,
+                                  color: Color(0xFFB3261E),
+                                ),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 24),
+                          _buildSendInviteButton(),
+                          const SizedBox(height: 32),
                         ],
-                        const SizedBox(height: 24),
-                        _buildSendInviteButton(),
-                        const SizedBox(height: 32),
-                      ],
-                    ),
-                    const Center(
-                      child: AuthProgressTrail(currentStep: 3),
-                    ),
-                  ],
+                      ),
+                      const Center(child: AuthProgressTrail(currentStep: 3)),
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -313,11 +314,7 @@ class _LandlordSignupScreenState extends ConsumerState<LandlordSignupScreen> {
           ],
         ),
         alignment: Alignment.center,
-        child: const Icon(
-          Icons.chevron_left,
-          size: 24,
-          color: _green,
-        ),
+        child: const Icon(Icons.chevron_left, size: 24, color: _green),
       ),
     );
   }
@@ -360,9 +357,7 @@ class _LandlordSignupScreenState extends ConsumerState<LandlordSignupScreen> {
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.4),
           borderRadius: BorderRadius.circular(32),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.5),
-          ),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
           boxShadow: [
             BoxShadow(
               color: _darkGreen.withValues(alpha: 0.08),
@@ -419,8 +414,7 @@ class _LandlordSignupScreenState extends ConsumerState<LandlordSignupScreen> {
                     return 'Please enter the tenant email.';
                   }
 
-                  final emailPattern =
-                      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+                  final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
                   if (!emailPattern.hasMatch(value.trim())) {
                     return 'Please enter a valid email address.';
@@ -500,21 +494,15 @@ class _LandlordSignupScreenState extends ConsumerState<LandlordSignupScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(48),
-              borderSide: const BorderSide(
-                color: _green,
-              ),
+              borderSide: const BorderSide(color: _green),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(48),
-              borderSide: const BorderSide(
-                color: Color(0xFFB3261E),
-              ),
+              borderSide: const BorderSide(color: Color(0xFFB3261E)),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(48),
-              borderSide: const BorderSide(
-                color: Color(0xFFB3261E),
-              ),
+              borderSide: const BorderSide(color: Color(0xFFB3261E)),
             ),
             errorStyle: const TextStyle(
               fontFamily: 'Manrope',
@@ -541,9 +529,7 @@ class _LandlordSignupScreenState extends ConsumerState<LandlordSignupScreen> {
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.4),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.5),
-          ),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -556,11 +542,7 @@ class _LandlordSignupScreenState extends ConsumerState<LandlordSignupScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
               alignment: Alignment.center,
-              child: Icon(
-                icon,
-                color: _darkGreen,
-                size: 23,
-              ),
+              child: Icon(icon, color: _darkGreen, size: 23),
             ),
             const SizedBox(width: 14),
             Expanded(
