@@ -1,27 +1,34 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../../backend/models/enums.dart';
 import '../../../core/theme/timeline_styles.dart';
 
+/// Clean editorial status indicator (dot + label, no pastel pill box).
 class StatusChip extends StatelessWidget {
   const StatusChip(this.status, {super.key});
   final IssueStatus status;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: status.color.withAlpha(30),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        status.label,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-          color: status.color,
+    final color = status.color;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
-      ),
+        const SizedBox(width: 6),
+        Text(
+          status.label,
+          style: TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+      ],
     );
   }
 }
