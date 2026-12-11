@@ -41,83 +41,189 @@ class _NotesTabState extends State<NotesTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final note in widget.notes)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: note.byLandlord
-                            ? DetailColors.primary
-                            : DetailColors.inProgress,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        note.authorName ?? 'Unknown',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: DetailColors.neutral,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '${fmtDate(note.createdAt)}, ${fmtTime(note.createdAt)}',
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: DetailColors.tertiary,
-                      ),
-                    ),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(left: 15, top: 4),
-                  child: Text(
-                    note.body,
-                    style: const TextStyle(
-                      fontSize: 13,
+        if (widget.notes.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 26),
+            child: Center(
+              child: Column(
+                children: [
+                  Text(
+                    'No notes yet',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
                       color: DetailColors.neutral,
                     ),
                   ),
-                ),
-              ],
+                  SizedBox(height: 6),
+                  Text(
+                    'Share updates about this repair here.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      color: DetailColors.secondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
+          )
+        else ...[
+          for (final note in widget.notes) _NoteBubble(note: note),
+          const SizedBox(height: 8),
+        ],
+        Container(
+          decoration: BoxDecoration(
+            color: DetailColors.card,
+            borderRadius: BorderRadius.circular(99),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.05),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-        TextField(
-          controller: _controller,
-          onSubmitted: (_) => _send(),
-          decoration: InputDecoration(
-            hintText: 'Add a note',
-            hintStyle: const TextStyle(
-              fontSize: 13,
-              color: DetailColors.tertiary,
-            ),
-            suffixIcon: IconButton(
-              onPressed: _sending ? null : _send,
-              icon: const Icon(Icons.send_outlined, color: DetailColors.primary),
-            ),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: DetailColors.line),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: DetailColors.line),
-            ),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  onSubmitted: (_) => _send(),
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    color: DetailColors.neutral,
+                  ),
+                  decoration: const InputDecoration(
+                    hintText: 'Write a message...',
+                    hintStyle: TextStyle(
+                      fontSize: 15.5,
+                      color: DetailColors.tertiary,
+                    ),
+                    border: InputBorder.none,
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Material(
+                  color: DetailColors.primary,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: _sending ? null : _send,
+                    child: SizedBox(
+                      width: 42,
+                      height: 42,
+                      child: Center(
+                        child: _sending
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.arrow_upward_rounded,
+                                size: 20,
+                                color: Colors.white,
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],
+    );
+  }
+}
+
+class _NoteBubble extends StatelessWidget {
+  const _NoteBubble({required this.note});
+
+  final IssueNote note;
+
+  @override
+  Widget build(BuildContext context) {
+    final isLandlord = note.byLandlord;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: isLandlord ? DetailColors.primarySoft : DetailColors.card,
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(18),
+          topRight: const Radius.circular(18),
+          bottomLeft: Radius.circular(isLandlord ? 18 : 6),
+          bottomRight: Radius.circular(isLandlord ? 6 : 18),
+        ),
+        border: Border.all(
+          color: isLandlord ? DetailColors.primaryBorder : DetailColors.line,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                note.authorName ?? 'Unknown',
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
+                  color: DetailColors.neutral,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: isLandlord
+                      ? DetailColors.primary.withValues(alpha: 0.12)
+                      : DetailColors.inProgressBg,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  isLandlord ? 'Landlord' : 'Tenant',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: isLandlord
+                        ? DetailColors.primary
+                        : DetailColors.inProgress,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${fmtDate(note.createdAt)}, ${fmtTime(note.createdAt)}',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: DetailColors.secondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            note.body,
+            style: const TextStyle(
+              fontSize: 15.5,
+              height: 1.5,
+              color: DetailColors.neutral,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
