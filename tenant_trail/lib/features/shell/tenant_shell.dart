@@ -74,13 +74,15 @@ class _TenantShellState extends State<TenantShell> {
           TenantProfileScreen(onLogout: _logout),
         ],
       ),
+      floatingActionButton: _index == 2
+          ? null
+          : LogIssueFab(onPressed: _openLogIssue),
       bottomNavigationBar: AppBottomNav(
         currentIndex: _index,
         onTabSelected: (i) {
           setState(() => _index = i);
           if (i == 1) _refreshTimeline();
         },
-        onLogIssuePressed: _openLogIssue,
       ),
     );
   }
