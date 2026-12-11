@@ -606,39 +606,91 @@ class _LogIssueFormState extends State<LogIssueForm> {
         if (_photos[i].uploaded) i,
     };
 
-    return Scaffold(
-      backgroundColor: issueBackground,
-      appBar: buildIssueAppBar(
-        context,
-        _busy ? null : _saveDraft,
-        subtleDraft: true,
-      ),
-      body: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: SingleChildScrollView(
-              controller: _scroll,
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-              child: AbsorbPointer(
-                absorbing: _posting || _deleting || _removingPhoto,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: const Text(
-                        'Create Maintenance Entry',
-                        style: TextStyle(
-                          color: issueText,
-                          fontSize: 26,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
+    final isLandlord = widget.locationFieldBuilder != null;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: issueBackground,
+        appBar: AppBar(
+          toolbarHeight: 64,
+          backgroundColor: issueHeroDark,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          centerTitle: true,
+          systemOverlayStyle: SystemUiOverlayStyle.light,
+          leading: IconButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+            tooltip: 'Back',
+            icon: const Icon(
+              Icons.arrow_back_rounded,
+              color: Colors.white,
+              size: 28,
+            ),
+          ),
+          title: Semantics(
+            header: true,
+            child: Text(
+              isLandlord ? 'Log Maintenance' : 'Report an Issue',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.3,
+              ),
+            ),
+          ),
+          actions: [
+            IconButton(
+              onPressed: _busy ? null : _saveDraft,
+              tooltip: 'Save draft',
+              icon: const Icon(
+                Icons.bookmark_border_rounded,
+                color: Colors.white,
+                size: 28,
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(3),
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _description,
+              builder: (context, value, _) {
+                final total = isLandlord ? 4 : 3;
+                var done = 0;
+                if (isLandlord && widget.location != null) done++;
+                if (_category != null) done++;
+                if (_urgency != null) done++;
+                if (IssueDescriptionField.errorFor(value.text) == null) done++;
+                final progress = done / total;
+                return LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 3,
+                  color: const Color(0xFF7FD19C),
+                  backgroundColor: Colors.white.withValues(alpha: 0.16),
+                );
+              },
+            ),
+          ),
+        ),
+        body: Column(
+          children: [
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: SingleChildScrollView(
+                    controller: _scroll,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(18, 20, 18, 28),
+                    child: AbsorbPointer(
+                      absorbing: _posting || _deleting || _removingPhoto,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
                     if (widget.noLocationNotice case final notice?)
                       if (widget.location == null)
                         Padding(
@@ -782,13 +834,13 @@ class _LogIssueFormState extends State<LogIssueForm> {
                       showError: _validate && _urgency == null,
                       horizontal: true,
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 28),
                     IssueDescriptionField(
                       controller: _description,
                       validate: _validate,
                       counterInside: true,
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 28),
                     IssuePhotos(
                       thumbnails: [
                         for (final photo in _photos) _buildThumbnail(photo),
@@ -800,56 +852,80 @@ class _LogIssueFormState extends State<LogIssueForm> {
                       onRemove: _removePhotoAt,
                       busy: _busy,
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
                     const IssueNotice(
                       'Date and time are added automatically when you post. Posted reports cannot be edited.',
                       compact: true,
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: _busy ? null : _post,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: issueGreen,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(0, 52),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        padding: const EdgeInsets.all(12),
-                        textStyle: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (_posting)
-                            const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: issueGreen,
-                              ),
-                            )
-                          else
-                            const Icon(Icons.send_rounded, size: 18),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              _posting ? 'Posting…' : 'Post to Timeline',
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ],
-                      ),
                     ),
                   ],
                 ),
               ),
             ),
           ),
+        ),
+      ),
+      // Sticky Bottom Submit Dock (hides when keyboard is open for more typing space)
+      if (MediaQuery.viewInsetsOf(context).bottom == 0)
+        Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: issueBorder, width: 1)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _busy ? null : _post,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: issueHeroDark,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 54),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      padding: const EdgeInsets.all(14),
+                      textStyle: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (_posting)
+                          const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        else
+                          const Icon(Icons.send_rounded, size: 19),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            _posting ? 'Posting…' : 'Post to Timeline',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+          ],
         ),
       ),
     );
