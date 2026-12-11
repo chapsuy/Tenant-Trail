@@ -38,6 +38,8 @@ class ScheduleCard extends StatelessWidget {
         '${fmtTime(schedule.startsAt)} – ${fmtTime(schedule.endsAt)}';
     final isConfirmed = schedule.status == ScheduleStatus.confirmed;
 
+    final accent = isConfirmed ? DetailColors.primary : DetailColors.scheduled;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -45,42 +47,67 @@ class ScheduleCard extends StatelessWidget {
         color: isConfirmed
             ? DetailColors.primarySoft
             : DetailColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isConfirmed
+              ? DetailColors.primary.withValues(alpha: 0.22)
+              : DetailColors.line,
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.025),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              // Mini calendar date block
+              // Two-tone mini calendar date block
               Container(
                 width: 54,
-                height: 58,
+                height: 60,
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: DetailColors.card,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(
+                    color: accent.withValues(alpha: 0.22),
+                    width: 1,
+                  ),
                 ),
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      month,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
-                        color: isConfirmed
-                            ? DetailColors.primary
-                            : DetailColors.scheduled,
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      color: accent,
+                      alignment: Alignment.center,
+                      child: Text(
+                        month,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                    Text(
-                      day,
-                      style: const TextStyle(
-                        fontSize: 21,
-                        height: 1.1,
-                        fontWeight: FontWeight.w800,
-                        color: DetailColors.neutral,
+                    Expanded(
+                      child: Center(
+                        child: Text(
+                          day,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            height: 1.0,
+                            fontWeight: FontWeight.w800,
+                            color: DetailColors.neutral,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -92,21 +119,45 @@ class ScheduleCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
+                      'REPAIR VISIT',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.7,
+                        color: accent,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
                       timeRange,
                       style: const TextStyle(
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
                         color: DetailColors.neutral,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      statusText,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        height: 1.38,
-                        color: DetailColors.secondary,
-                      ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        if (isConfirmed) ...[
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 14,
+                            color: accent,
+                          ),
+                          const SizedBox(width: 5),
+                        ],
+                        Expanded(
+                          child: Text(
+                            statusText,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              height: 1.32,
+                              color: DetailColors.secondary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

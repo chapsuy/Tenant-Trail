@@ -175,7 +175,7 @@ extension on IssueUrgencyChoice {
   };
 
   IconData get icon => switch (this) {
-    IssueUrgencyChoice.low => Icons.keyboard_arrow_down_rounded,
+    IssueUrgencyChoice.low => Icons.keyboard_double_arrow_down_rounded,
     IssueUrgencyChoice.mid => Icons.drag_handle_rounded,
     IssueUrgencyChoice.high => Icons.priority_high_rounded,
   };

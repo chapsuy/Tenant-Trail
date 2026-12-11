@@ -14,7 +14,7 @@ class PriorityChip extends StatelessWidget {
     final (icon, iconSize) = switch (priority) {
       Urgency.high => (Icons.priority_high_rounded, 15.0),
       Urgency.mid => (Icons.drag_handle_rounded, 16.0),
-      Urgency.low => (Icons.keyboard_arrow_down_rounded, 17.0),
+      Urgency.low => (Icons.keyboard_double_arrow_down_rounded, 16.0),
     };
 
     return Row(

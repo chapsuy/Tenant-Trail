@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../backend/models/enums.dart';
@@ -17,6 +18,7 @@ import '../home/landlord/landlord_home_provider.dart';
 import '../home/tenant/tenant_home_provider.dart';
 import 'models/trail_step.dart';
 import 'utils/detail_format.dart';
+import 'utils/issue_pdf_exporter.dart';
 import 'widgets/notes_tab.dart';
 import 'widgets/photos_tab.dart';
 import 'widgets/schedule_card.dart';
@@ -56,11 +58,14 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
   String? _error;
   bool _busy = false;
   int _tab = 0;
+  int _prevTab = 0;
   StreamSubscription<List<IssueNote>>? _notesSub;
 
   bool get _isLandlord => widget.role == UserRole.landlord;
   IssueDetailRepository get _repo => ref.read(issueDetailRepositoryProvider);
+  IssueRepository get _issueRepo => ref.read(issueRepositoryProvider);
   String? get _userId => ref.read(authRepositoryProvider).currentUserId;
+  final _picker = ImagePicker();
 
   @override
   void initState() {
@@ -223,8 +228,157 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
         () => _repo.addNote(issueId: widget.issueId, body: body),
       );
 
-  void _addPhoto() {
-    _toast('Photo picker not connected yet');
+  Future<void> _addPhoto() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: DetailColors.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: DetailColors.line,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                'Add a photo',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                  color: DetailColors.neutral,
+                ),
+              ),
+              const SizedBox(height: 14),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                leading: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: DetailColors.primarySoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.camera_alt_outlined,
+                    color: DetailColors.primary,
+                  ),
+                ),
+                title: const Text(
+                  'Take a photo',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: DetailColors.neutral,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Use your camera to capture the issue',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    color: DetailColors.secondary,
+                  ),
+                ),
+                onTap: () => Navigator.pop(ctx, ImageSource.camera),
+              ),
+              const Divider(height: 12, color: DetailColors.line),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                leading: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: DetailColors.surfaceVariant,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.photo_library_outlined,
+                    color: DetailColors.neutral,
+                  ),
+                ),
+                title: const Text(
+                  'Upload from gallery',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: DetailColors.neutral,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Choose an existing photo from your device',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    color: DetailColors.secondary,
+                  ),
+                ),
+                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (source == null) return;
+    await _pickAndUploadPhoto(source);
+  }
+
+  Future<void> _pickAndUploadPhoto(ImageSource source) async {
+    try {
+      final picked = await _picker.pickImage(
+        source: source,
+        imageQuality: 85,
+        maxWidth: 1600,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      final lower = picked.name.toLowerCase();
+      final contentType = lower.endsWith('.png')
+          ? 'image/png'
+          : lower.endsWith('.webp')
+              ? 'image/webp'
+              : 'image/jpeg';
+      final ok = await _run(
+        () => _issueRepo.uploadPhoto(
+          issueId: widget.issueId,
+          bytes: bytes,
+          contentType: contentType,
+        ),
+        refreshHome: true,
+      );
+      if (ok && mounted) _toast('Photo added');
+    } on PlatformException {
+      if (mounted) _toast('Could not access photos. Check app permissions.');
+    } catch (_) {
+      if (mounted) _toast('Could not upload photo. Please try again.');
+    }
+  }
+
+  Future<void> _exportRecord(IssueDetailData d) async {
+    try {
+      setState(() => _busy = true);
+      await exportIssuePdf(
+        d,
+        title: _cleanTitle(d.issue.title),
+        category: _categoryName(d.issue.title),
+      );
+    } catch (e, st) {
+      debugPrint('PDF export failed: $e\n$st');
+      if (mounted) _toast('Could not generate PDF. Please try again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   // ---- Custom-Themed Pickers & Dialogs ----
@@ -390,6 +544,15 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
   // ---- Role & Status Actions ----
 
   List<_Action> _actions(IssueDetailData d) {
+    if (d.issue.status == IssueStatus.resolved) {
+      return [
+        _Action(
+          'Export PDF record',
+          Icons.picture_as_pdf_outlined,
+          () => _exportRecord(d),
+        ),
+      ];
+    }
     if (!_isLandlord) return const [];
     switch (d.issue.status) {
       case IssueStatus.reported:
@@ -521,11 +684,11 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
                     size: 24,
                   ),
                 ),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Issue Details',
+                    ticket.isNotEmpty ? 'Issue $ticket' : 'Issue Details',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.2,
@@ -568,64 +731,43 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
             ),
             if (issue != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 14, 12, 0),
+                padding: const EdgeInsets.fromLTRB(12, 18, 12, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            _categoryName(issue.title),
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.2,
-                              color: Color(0xFFD6EFE0),
-                            ),
-                          ),
-                        ),
-                        if (ticket.isNotEmpty) ...[
-                          const Spacer(),
-                          Text(
-                            ticket,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.4,
-                              color: Colors.white.withValues(alpha: 0.68),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 12),
                     Text(
                       _cleanTitle(issue.title),
                       style: const TextStyle(
-                        fontSize: 26,
-                        height: 1.2,
+                        fontSize: 27,
+                        height: 1.18,
                         letterSpacing: -0.4,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
                       ),
                     ),
-                    if (unit != null && unit.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
+                    const SizedBox(height: 10),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          _categoryName(issue.title),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white.withValues(alpha: 0.88),
+                          ),
+                        ),
+                        if (unit != null && unit.isNotEmpty) ...[
+                          Container(
+                            width: 1,
+                            height: 13,
+                            margin: const EdgeInsets.symmetric(horizontal: 12),
+                            color: Colors.white.withValues(alpha: 0.32),
+                          ),
                           Icon(
                             Icons.home_outlined,
                             size: 16,
-                            color: Colors.white.withValues(alpha: 0.8),
+                            color: Colors.white.withValues(alpha: 0.82),
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -637,8 +779,8 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
                             ),
                           ),
                         ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -797,8 +939,8 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
     final (urgencyColor, urgencyIcon, urgencyIconSize) = switch (issue.urgency) {
       Urgency.high => (
           const Color(0xFFB84A27),
-          Icons.priority_high_rounded,
-          16.0,
+          Icons.keyboard_double_arrow_up_rounded,
+          18.0,
         ),
       Urgency.mid => (
           const Color(0xFFB87A00),
@@ -807,13 +949,13 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
         ),
       Urgency.low => (
           const Color(0xFF4F6B73),
-          Icons.keyboard_arrow_down_rounded,
+          Icons.keyboard_double_arrow_down_rounded,
           18.0,
         ),
     };
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
       decoration: BoxDecoration(
         color: DetailColors.card,
         borderRadius: BorderRadius.circular(18),
@@ -829,42 +971,49 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
       child: Row(
         children: [
           Expanded(
-            flex: 4,
+            flex: 13,
             child: _summaryCell(
-              label: 'Status',
-              value: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: statusColor,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      issue.status.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                        color: DetailColors.neutral,
+              label: 'STATUS',
+              value: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6.5,
+                      height: 6.5,
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        shape: BoxShape.circle,
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        issue.status.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: statusColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
           Container(width: 1, height: 34, color: DetailColors.line),
           Expanded(
-            flex: 3,
+            flex: 9,
             child: _summaryCell(
-              label: 'Priority',
+              label: 'PRIORITY',
               value: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -877,7 +1026,7 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
                   Text(
                     issue.urgency.label,
                     style: TextStyle(
-                      fontSize: 14.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: urgencyColor,
                     ),
@@ -888,9 +1037,9 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
           ),
           Container(width: 1, height: 34, color: DetailColors.line),
           Expanded(
-            flex: 3,
+            flex: 10,
             child: _summaryCell(
-              label: 'Logged',
+              label: 'LOGGED',
               value: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -903,7 +1052,7 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
                   Text(
                     fmtDate(issue.createdAt),
                     style: const TextStyle(
-                      fontSize: 14.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: DetailColors.neutral,
                     ),
@@ -926,13 +1075,17 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
           label,
           textAlign: TextAlign.center,
           style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: DetailColors.secondary,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.7,
+            color: DetailColors.tertiary,
           ),
         ),
         const SizedBox(height: 6),
-        value,
+        SizedBox(
+          height: 26,
+          child: Center(child: value),
+        ),
       ],
     );
   }
@@ -968,56 +1121,129 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
 
   Widget _underlineTabs() {
     return Container(
+      height: 50,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: DetailColors.surfaceVariant,
         borderRadius: BorderRadius.circular(99),
       ),
-      child: Row(
-        children: [
-          for (var i = 0; i < _tabLabels.length; i++)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => setState(() => _tab = i),
-                behavior: HitTestBehavior.opaque,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOut,
-                  padding: const EdgeInsets.symmetric(vertical: 11),
-                  alignment: Alignment.center,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final tabWidth = constraints.maxWidth / _tabLabels.length;
+          return Stack(
+            children: [
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutCubic,
+                left: _tab * tabWidth,
+                top: 0,
+                bottom: 0,
+                width: tabWidth,
+                child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: _tab == i ? _heroDark : Colors.transparent,
+                    color: _heroDark,
                     borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(
-                    _tabLabels[i],
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: _tab == i ? FontWeight.w700 : FontWeight.w600,
-                      color:
-                          _tab == i ? Colors.white : DetailColors.secondary,
-                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _heroDark.withValues(alpha: 0.22),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ),
-        ],
+              Row(
+                children: [
+                  for (var i = 0; i < _tabLabels.length; i++)
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          if (_tab == i) return;
+                          setState(() {
+                            _prevTab = _tab;
+                            _tab = i;
+                          });
+                        },
+                        behavior: HitTestBehavior.opaque,
+                        child: Center(
+                          child: AnimatedDefaultTextStyle(
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeOut,
+                            style: TextStyle(
+                              fontFamily: 'Manrope',
+                              fontSize: 14.5,
+                              fontWeight:
+                                  _tab == i ? FontWeight.w700 : FontWeight.w600,
+                              color: _tab == i
+                                  ? Colors.white
+                                  : DetailColors.secondary,
+                            ),
+                            child: Text(_tabLabels[i]),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
   Widget _tabContent(IssueDetailData d) {
-    switch (_tab) {
-      case 1:
-        return PhotosTab(
-          photos: _resolvePhotos(d.photos),
-          onAddPhoto: _addPhoto,
+    final goingRight = _tab >= _prevTab;
+    final child = switch (_tab) {
+      1 => KeyedSubtree(
+          key: const ValueKey(1),
+          child: PhotosTab(
+            photos: _resolvePhotos(d.photos),
+            onAddPhoto: _addPhoto,
+            onTakePhoto: () => _pickAndUploadPhoto(ImageSource.camera),
+            onUploadPhoto: () => _pickAndUploadPhoto(ImageSource.gallery),
+          ),
+        ),
+      2 => KeyedSubtree(
+          key: const ValueKey(2),
+          child: NotesTab(notes: d.notes, onAdd: _addNote),
+        ),
+      _ => KeyedSubtree(
+          key: const ValueKey(0),
+          child: StatusTrail(steps: buildTrail(d)),
+        ),
+    };
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 240),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      layoutBuilder: (currentChild, previousChildren) => Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          ...previousChildren,
+          ?currentChild,
+        ],
+      ),
+      transitionBuilder: (child, animation) {
+        final isIncoming = child.key == ValueKey(_tab);
+        final beginOffset = isIncoming
+            ? Offset(goingRight ? 0.08 : -0.08, 0)
+            : Offset(goingRight ? -0.08 : 0.08, 0);
+        return FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: beginOffset,
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
         );
-      case 2:
-        return NotesTab(notes: d.notes, onAdd: _addNote);
-      default:
-        return StatusTrail(steps: buildTrail(d));
-    }
+      },
+      child: child,
+    );
   }
 
   Widget _actionBar(List<_Action> actions) {
