@@ -34,10 +34,10 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   static const Duration _slideDuration = Duration(seconds: 7);
   static const double _footerReservedHeight = 116;
 
-  static const List<Color> _pageBackgroundColors = [
-    Color(0xFFA9D7BE),
-    Color(0xFF6FB08B),
-    Color(0xFFA9D7BE),
+  static const List<Offset> _pageBackgroundScales = [
+    Offset(-1, -1),
+    Offset(1, 1),
+    Offset(1, -1),
   ];
 
   static const List<Widget> _pages = [
@@ -265,16 +265,34 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   }
 
   Widget _buildPageLayer(int pageIndex) {
-    return ColoredBox(
-      color: _pageBackgroundColors[pageIndex],
-      child: SafeArea(
-        child: Column(
-          children: [
-            Expanded(child: _pages[pageIndex]),
-            const SizedBox(height: _footerReservedHeight),
-          ],
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const ColoredBox(color: Colors.black),
+        Positioned.fill(
+          child: Opacity(
+            opacity: 0.9,
+            child: Transform.scale(
+              scaleX: _pageBackgroundScales[pageIndex].dx,
+              scaleY: _pageBackgroundScales[pageIndex].dy,
+              child: Image.asset(
+                'assets/images/onboarding_background.jpg',
+                fit: BoxFit.cover,
+                width: double.infinity,
+                height: double.infinity,
+              ),
+            ),
+          ),
         ),
-      ),
+        SafeArea(
+          child: Column(
+            children: [
+              Expanded(child: _pages[pageIndex]),
+              const SizedBox(height: _footerReservedHeight),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -288,7 +306,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
             : currentPage;
 
     return Scaffold(
-      backgroundColor: _pageBackgroundColors[currentPage],
+      backgroundColor: Colors.black,
       body: LayoutBuilder(
         builder: (context, constraints) {
           final screenWidth = constraints.maxWidth;
