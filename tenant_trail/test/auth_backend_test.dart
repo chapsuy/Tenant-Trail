@@ -205,5 +205,21 @@ void main() {
       final joinedUnitId = await inviteRepo.redeemCode(MockStore.demoInviteCode);
       expect(joinedUnitId, 'unit-1c');
     });
+
+    test('password recovery updates password and clears pending flag', () async {
+      await authRepo.resetPassword(MockStore.demoLandlordEmail);
+      authRepo.triggerPasswordRecovery(MockStore.demoLandlordEmail);
+      expect(authRepo.isPasswordRecoveryPending, isTrue);
+
+      await authRepo.updatePassword('brandnewpass');
+      expect(authRepo.isPasswordRecoveryPending, isFalse);
+
+      await authRepo.signOut();
+      final profile = await authRepo.signInWithEmail(
+        email: MockStore.demoLandlordEmail,
+        password: 'brandnewpass',
+      );
+      expect(profile.email, MockStore.demoLandlordEmail);
+    });
   });
 }

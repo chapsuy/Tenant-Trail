@@ -48,6 +48,12 @@ void main() {
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
 
+      expect(find.text('Review & Accept'), findsOneWidget);
+      await tester.tap(find.byType(Checkbox));
+      await tester.pump();
+      await tester.tap(find.text('Accept & Continue'));
+      await tester.pumpAndSettle();
+
       expect(find.byType(ChooseRoleScreen), findsOneWidget);
       expect(store.currentProfile?.fullName, 'Jamie Cruz');
     });
@@ -66,7 +72,7 @@ void main() {
       );
 
       expect(find.text('Full Name'), findsNothing);
-      expect(find.text('Use Demo Account'), findsOneWidget);
+      expect(find.text('Use Demo Account'), findsNothing);
 
       final fields = find.byType(TextField);
       await tester.enterText(fields.at(0), MockStore.demoTenantEmail);
@@ -190,6 +196,47 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(LandlordShell), findsOneWidget);
+    });
+
+    testWidgets('AuthGate routes password recovery to ResetPasswordScreen and updates password', (
+      WidgetTester tester,
+    ) async {
+      final store = MockStore.seeded();
+      addTearDown(store.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [mockStoreProvider.overrideWithValue(store)],
+          child: const TenantTrailApp(),
+        ),
+      );
+
+      final element = tester.element(find.byType(AuthGate));
+      final container = ProviderScope.containerOf(element);
+      final mockRepo =
+          container.read(authRepositoryProvider) as dynamic;
+      mockRepo.triggerPasswordRecovery(MockStore.demoTenantEmail);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Set New Password'), findsOneWidget);
+
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'newsecret123');
+      await tester.enterText(fields.at(1), 'mismatch123');
+      await tester.ensureVisible(find.text('Update Password'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Update Password'));
+      await tester.pump();
+      expect(find.text('Passwords do not match.'), findsOneWidget);
+
+      await tester.enterText(fields.at(1), 'newsecret123');
+      await tester.ensureVisible(find.text('Update Password'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Update Password'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AuthScreen), findsOneWidget);
+      expect(store.passwordsByEmail[MockStore.demoTenantEmail], 'newsecret123');
     });
   });
 }

@@ -174,86 +174,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (!mounted) return;
       if (error.code == 'GOOGLE_SIGN_IN_CANCELLED') return;
       setState(() => _errorMessage = error.message);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)),
+      );
     } catch (_) {
       if (!mounted) return;
-      setState(() {
-        _errorMessage = 'Could not sign in with Google. Please try again.';
-      });
+      const message = 'Could not sign in with Google. Please try again.';
+      setState(() => _errorMessage = message);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(message)),
+      );
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);
       }
     }
-  }
-
-  Future<void> _pickDemoUserLogin() async {
-    if (_isSubmitting) return;
-
-    final selectedEmail = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => SimpleDialog(
-        backgroundColor: const Color(0xFFF1F7F2),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text(
-          'Demo Login (Mock Mode)',
-          style: TextStyle(
-            fontFamily: 'Manrope',
-            fontWeight: FontWeight.w800,
-            fontSize: 18,
-            color: _darkGreen,
-          ),
-        ),
-        children: [
-          SimpleDialogOption(
-            onPressed: () =>
-                Navigator.pop(dialogContext, DemoAuthCredentials.landlordEmail),
-            child: const ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                'Landlord — Sarah Jenkins',
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontWeight: FontWeight.w700,
-                  color: _darkGreen,
-                ),
-              ),
-              subtitle: Text(
-                DemoAuthCredentials.landlordEmail,
-                style: TextStyle(fontFamily: 'Manrope', fontSize: 12),
-              ),
-            ),
-          ),
-          SimpleDialogOption(
-            onPressed: () =>
-                Navigator.pop(dialogContext, DemoAuthCredentials.tenantEmail),
-            child: const ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                'Tenant — Mark Torres (Unit 4B)',
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontWeight: FontWeight.w700,
-                  color: _darkGreen,
-                ),
-              ),
-              subtitle: Text(
-                DemoAuthCredentials.tenantEmail,
-                style: TextStyle(fontFamily: 'Manrope', fontSize: 12),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    if (selectedEmail == null || !mounted) return;
-
-    setState(() {
-      _emailController.text = selectedEmail;
-      _passwordController.text = DemoAuthCredentials.password;
-      _errorMessage = null;
-    });
-    await _continue();
   }
 
   Future<void> _handleForgotPassword() async {
@@ -276,7 +211,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Password reset instructions sent to $email.'),
+          content: Text(
+            'Password reset link sent to $email. Open the link on this device to set a new password.',
+          ),
         ),
       );
     } on BackendException catch (error) {
@@ -314,8 +251,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isMockMode = ref.watch(appConfigProvider).isMock;
-
     return Scaffold(
       backgroundColor: const Color(0xFFA9D7BE),
       body: SafeArea(
@@ -336,7 +271,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       showTagline: true,
                     ),
                     const SizedBox(height: 20),
-                    _buildAuthCard(isMockMode: isMockMode),
+                    _buildAuthCard(),
                     const SizedBox(height: 18),
                     _buildFooter(),
                     const SizedBox(height: 14),
@@ -351,7 +286,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     );
   }
 
-  Widget _buildAuthCard({required bool isMockMode}) {
+  Widget _buildAuthCard() {
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(maxWidth: 350),
@@ -451,21 +386,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     ),
             ),
           ),
-          if (isMockMode && !_isSignUp) ...[
-            const SizedBox(height: 10),
-            TextButton(
-              onPressed: _isSubmitting ? null : _pickDemoUserLogin,
-              child: const Text(
-                'Use Demo Account',
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
-                  color: _darkGreen,
-                ),
-              ),
-            ),
-          ],
           const SizedBox(height: 16),
           _buildOrDivider(),
           const SizedBox(height: 20),
