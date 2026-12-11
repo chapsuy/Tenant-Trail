@@ -33,10 +33,11 @@ final mockStoreProvider = Provider<MockStore>((ref) {
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   final config = ref.watch(appConfigProvider);
-  if (config.isCloud) {
-    return createSupabaseAuthRepository(config);
-  }
-  return MockAuthRepository(ref.watch(mockStoreProvider));
+  final repo = config.isCloud
+      ? createSupabaseAuthRepository(config)
+      : MockAuthRepository(ref.watch(mockStoreProvider));
+  ref.onDispose(repo.dispose);
+  return repo;
 });
 
 final unitRepositoryProvider = Provider<UnitRepository>((ref) {
@@ -87,6 +88,12 @@ final authStateProvider = StreamProvider<String?>((ref) async* {
   final authRepo = ref.watch(authRepositoryProvider);
   yield authRepo.currentUserId;
   yield* authRepo.authStateChanges();
+});
+
+final passwordRecoveryProvider = StreamProvider<bool>((ref) async* {
+  final authRepo = ref.watch(authRepositoryProvider);
+  yield authRepo.isPasswordRecoveryPending;
+  yield* authRepo.passwordRecoveryChanges();
 });
 
 final currentUserProfileProvider = FutureProvider<UserProfile?>((ref) async {

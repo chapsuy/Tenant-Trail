@@ -5,6 +5,7 @@ import 'backend/config/app_config.dart';
 import 'backend/data/supabase/supabase_client.dart';
 import 'backend/providers.dart';
 import 'features/auth/choose_role_screen.dart';
+import 'features/auth/reset_password_screen.dart';
 import 'features/auth/tenant_signup_screen.dart';
 import 'features/onboarding/welcome_screen.dart';
 import 'features/shell/landlord_shell.dart';
@@ -60,7 +61,25 @@ class _AuthGateState extends ConsumerState<AuthGate> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AsyncValue<bool>>(passwordRecoveryProvider, (previous, next) {
+      final wasPending = previous?.asData?.value ?? false;
+      final isPending = next.asData?.value ?? false;
+      if (!wasPending && isPending && mounted) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const ResetPasswordScreen()),
+          (route) => false,
+        );
+      }
+    });
+
     final authRepo = ref.watch(authRepositoryProvider);
+    final isRecoveryPending =
+        ref.watch(passwordRecoveryProvider).asData?.value ??
+        authRepo.isPasswordRecoveryPending;
+    if (isRecoveryPending) {
+      return const ResetPasswordScreen();
+    }
+
     final authState = ref.watch(authStateProvider);
     final userId = authState.asData?.value ?? authRepo.currentUserId;
 
