@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../backend/models/enums.dart';
 import '../../../backend/models/issue_schedule.dart';
 import '../../../core/theme/issue_details_colors.dart';
 import '../utils/detail_format.dart';
 
+/// Tactile appointment ticket with a mini calendar date block.
 class ScheduleCard extends StatelessWidget {
   const ScheduleCard({
     super.key,
@@ -16,82 +18,100 @@ class ScheduleCard extends StatelessWidget {
   });
 
   final IssueSchedule schedule;
-
-  /// Line under the time, e.g. "Proposed by the landlord".
   final String statusText;
-
-  /// Show the Confirm / Request reschedule buttons.
   final bool canRespond;
   final VoidCallback onConfirm;
   final VoidCallback onReschedule;
-
-  /// Disables the buttons while an action is running.
   final bool busy;
+
+  static const _months = [
+    'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
+    'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
+  ];
 
   @override
   Widget build(BuildContext context) {
+    final local = schedule.startsAt.toLocal();
+    final month = _months[local.month - 1];
+    final day = '${local.day}';
+    final timeRange =
+        '${fmtTime(schedule.startsAt)} – ${fmtTime(schedule.endsAt)}';
+    final isConfirmed = schedule.status == ScheduleStatus.confirmed;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: DetailColors.card,
+        color: isConfirmed
+            ? DetailColors.primarySoft
+            : DetailColors.surfaceVariant,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Text(
-                'SCHEDULE',
-                style: TextStyle(
-                  fontSize: 10,
-                  letterSpacing: 0.6,
-                  fontWeight: FontWeight.w600,
-                  color: DetailColors.tertiary,
+              // Mini calendar date block
+              Container(
+                width: 54,
+                height: 58,
+                decoration: BoxDecoration(
+                  color: DetailColors.card,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      month,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5,
+                        color: isConfirmed
+                            ? DetailColors.primary
+                            : DetailColors.scheduled,
+                      ),
+                    ),
+                    Text(
+                      day,
+                      style: const TextStyle(
+                        fontSize: 21,
+                        height: 1.1,
+                        fontWeight: FontWeight.w800,
+                        color: DetailColors.neutral,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              SizedBox(width: 6),
-              Icon(Icons.info_outline, size: 14, color: DetailColors.tertiary),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: DetailColors.scheduleBg,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.calendar_today_outlined,
-                    color: DetailColors.primary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        fmtRange(schedule.startsAt, schedule.endsAt),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: DetailColors.neutral,
-                        ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      timeRange,
+                      style: const TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w700,
+                        color: DetailColors.neutral,
                       ),
-                      Text(
-                        statusText,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: DetailColors.tertiary,
-                        ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      statusText,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        height: 1.38,
+                        color: DetailColors.secondary,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
           if (canRespond) ...[
             const SizedBox(height: 12),
@@ -101,34 +121,37 @@ class ScheduleCard extends StatelessWidget {
                   child: FilledButton(
                     onPressed: busy ? null : onConfirm,
                     style: FilledButton.styleFrom(
-                      backgroundColor: DetailColors.primaryDark,
+                      backgroundColor: DetailColors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       textStyle: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    child: const Text('Confirm'),
+                    child: const Text('Confirm visit'),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: OutlinedButton(
+                  child: TextButton(
                     onPressed: busy ? null : onReschedule,
-                    style: OutlinedButton.styleFrom(
+                    style: TextButton.styleFrom(
                       foregroundColor: DetailColors.neutral,
-                      side: const BorderSide(color: DetailColors.line),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       textStyle: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    child: const Text('Request reschedule'),
+                    child: const Text('Ask another time'),
                   ),
                 ),
               ],

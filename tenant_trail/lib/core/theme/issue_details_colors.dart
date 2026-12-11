@@ -2,28 +2,59 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../backend/models/enums.dart';
 
-/// Local colors for the issue details feature (from the design system).
-/// Replace with the shared theme once it exists.
+/// Refined architectural color system for the Issue Details feature.
+///
+/// Follows a 60-30-10 balance:
+/// - 60% Warm Architectural Paper ([background] & [card])
+/// - 30% Calm Ink & Stone ([neutral], [secondary], [surfaceVariant], [line])
+/// - 10% Deep Forest Brand Authority ([primary]) & Semantic Status accents
 class DetailColors {
-  static const primary = Color(0xFF307A4F);
-  static const primaryDark = Color(0xFF0F5C3A);
-  static const background = Color(0xFFF4F1EA);
-  static const tertiary = Color(0xFF7A8C80);
-  static const neutral = Color(0xFF2D302E);
+  // ---- Brand Primary (Deep Forest) ----
+  static const primary = Color(0xFF1F5634);
+  static const primaryDark = Color(0xFF153E25);
+  static const primarySoft = Color(0xFFEAF3EC);
+  static const primaryBorder = Color(0xFFC5DCCB);
+
+  // ---- Surfaces & Canvas ----
+  static const background = Color(0xFFF6F5F0);
   static const card = Color(0xFFFFFFFF);
-  static const line = Color(0xFFD6D0C4);
-  static const scheduleBg = Color(0xFFE3EDE3);
+  static const surfaceVariant = Color(0xFFEEECE4);
+  static const line = Color(0xFFE2DFD5);
+  static const scheduleBg = Color(0xFFEAF3EC);
 
-  // Status
-  static const reported = Color(0xFFD64545);
-  static const acknowledged = Color(0xFFE0A100);
-  static const inProgress = Color(0xFFB5541C);
-  static const resolved = Color(0xFF307A4F);
+  // ---- Ink Hierarchy ----
+  static const neutral = Color(0xFF18221C);
+  static const secondary = Color(0xFF4E5D53);
+  static const tertiary = Color(0xFF7A877F);
 
-  // Urgency
-  static const low = Color(0xFF6B7280);
-  static const mid = Color(0xFFE08A00);
-  static const high = Color(0xFFD64545);
+  // ---- Semantic Status ----
+  static const reported = Color(0xFFC83E3B);
+  static const reportedBg = Color(0xFFFDF0EF);
+
+  static const acknowledged = Color(0xFFB87A00);
+  static const acknowledgedBg = Color(0xFFFDF6E3);
+
+  static const scheduled = Color(0xFF255FD1);
+  static const scheduledBg = Color(0xFFEEF4FF);
+
+  static const inProgress = Color(0xFFC0561B);
+  static const inProgressBg = Color(0xFFFDF1E8);
+
+  static const resolved = Color(0xFF1F5634);
+  static const resolvedBg = Color(0xFFEAF3EC);
+
+  static const declined = Color(0xFF66726A);
+  static const declinedBg = Color(0xFFF0F2F0);
+
+  // ---- Urgency ----
+  static const low = Color(0xFF5E6B62);
+  static const lowBg = Color(0xFFF0F2F0);
+
+  static const mid = Color(0xFFB87A00);
+  static const midBg = Color(0xFFFDF6E3);
+
+  static const high = Color(0xFFC83E3B);
+  static const highBg = Color(0xFFFDF0EF);
 }
 
 /// Colors for the shared enums, so the details screens do not need their own.
@@ -31,10 +62,19 @@ extension DetailStatusColors on IssueStatus {
   Color get detailColor => switch (this) {
         IssueStatus.reported => DetailColors.reported,
         IssueStatus.acknowledged => DetailColors.acknowledged,
-        IssueStatus.scheduled => DetailColors.acknowledged,
+        IssueStatus.scheduled => DetailColors.scheduled,
         IssueStatus.inProgress => DetailColors.inProgress,
         IssueStatus.resolved => DetailColors.resolved,
-        IssueStatus.declined => DetailColors.tertiary,
+        IssueStatus.declined => DetailColors.declined,
+      };
+
+  Color get detailBgColor => switch (this) {
+        IssueStatus.reported => DetailColors.reportedBg,
+        IssueStatus.acknowledged => DetailColors.acknowledgedBg,
+        IssueStatus.scheduled => DetailColors.scheduledBg,
+        IssueStatus.inProgress => DetailColors.inProgressBg,
+        IssueStatus.resolved => DetailColors.resolvedBg,
+        IssueStatus.declined => DetailColors.declinedBg,
       };
 }
 
@@ -43,5 +83,11 @@ extension DetailUrgencyColors on Urgency {
         Urgency.low => DetailColors.low,
         Urgency.mid => DetailColors.mid,
         Urgency.high => DetailColors.high,
+      };
+
+  Color get detailBgColor => switch (this) {
+        Urgency.low => DetailColors.lowBg,
+        Urgency.mid => DetailColors.midBg,
+        Urgency.high => DetailColors.highBg,
       };
 }
