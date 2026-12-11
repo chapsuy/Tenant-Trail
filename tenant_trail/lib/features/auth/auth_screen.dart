@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +10,7 @@ import '../shell/tenant_shell.dart';
 import 'choose_role_screen.dart';
 import 'tenant_signup_screen.dart';
 import 'widgets/auth_progress_trail.dart';
+import 'widgets/legal_documents.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key, this.initialIsSignUp = true});
@@ -28,6 +30,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   bool _isPasswordVisible = false;
   bool _isSubmitting = false;
   String? _errorMessage;
+  late final TapGestureRecognizer _termsRecognizer;
+  late final TapGestureRecognizer _privacyRecognizer;
 
   static const Color _green = Color(0xFF3D7A4F);
   static const Color _darkGreen = Color(0xFF236138);
@@ -42,6 +46,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   void initState() {
     super.initState();
     _isSignUp = widget.initialIsSignUp;
+    _termsRecognizer = TapGestureRecognizer()
+      ..onTap = () =>
+          showLegalDocumentSheet(context, LegalDocumentType.termsOfService);
+    _privacyRecognizer = TapGestureRecognizer()
+      ..onTap = () =>
+          showLegalDocumentSheet(context, LegalDocumentType.privacyPolicy);
   }
 
   String? _validateInputs() {
@@ -74,6 +84,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
 
     FocusScope.of(context).unfocus();
+
+    if (_isSignUp) {
+      final accepted = await showSignUpLegalConsentDialog(context);
+      if (!accepted || !mounted) return;
+    }
+
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
@@ -137,6 +153,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     if (_isSubmitting) return;
 
     FocusScope.of(context).unfocus();
+
+    if (_isSignUp) {
+      final accepted = await showSignUpLegalConsentDialog(context);
+      if (!accepted || !mounted) return;
+    }
+
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
@@ -282,6 +304,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   @override
   void dispose() {
+    _termsRecognizer.dispose();
+    _privacyRecognizer.dispose();
     _fullNameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -724,8 +748,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Widget _buildTermsText() {
     return RichText(
       textAlign: TextAlign.center,
-      text: const TextSpan(
-        style: TextStyle(
+      text: TextSpan(
+        style: const TextStyle(
           fontFamily: 'Manrope',
           fontWeight: FontWeight.w400,
           fontSize: 12,
@@ -733,23 +757,27 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           color: _textColor,
         ),
         children: [
-          TextSpan(text: 'By continuing, you agree to our '),
+          const TextSpan(text: 'By continuing, you agree to our '),
           TextSpan(
             text: 'Terms of Service',
-            style: TextStyle(
+            recognizer: _termsRecognizer,
+            style: const TextStyle(
               fontWeight: FontWeight.w600,
               color: _green,
+              decoration: TextDecoration.underline,
             ),
           ),
-          TextSpan(text: ' and '),
+          const TextSpan(text: ' and '),
           TextSpan(
             text: 'Privacy Policy',
-            style: TextStyle(
+            recognizer: _privacyRecognizer,
+            style: const TextStyle(
               fontWeight: FontWeight.w600,
               color: _green,
+              decoration: TextDecoration.underline,
             ),
           ),
-          TextSpan(text: '.'),
+          const TextSpan(text: '.'),
         ],
       ),
     );
