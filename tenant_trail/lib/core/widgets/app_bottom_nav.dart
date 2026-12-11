@@ -27,7 +27,7 @@ class _AppBottomNavState extends State<AppBottomNav>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late Animation<double> _posAnim;
-  double _currentPos = 0;
+  int _prevIndex = 0;
 
   static const _items = [
     (
@@ -50,18 +50,19 @@ class _AppBottomNavState extends State<AppBottomNav>
   @override
   void initState() {
     super.initState();
-    _currentPos = widget.currentIndex.toDouble();
+    _prevIndex = widget.currentIndex;
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 340),
     );
-    _posAnim = AlwaysStoppedAnimation(_currentPos);
+    _posAnim = AlwaysStoppedAnimation(widget.currentIndex.toDouble());
   }
 
   @override
   void didUpdateWidget(covariant AppBottomNav oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.currentIndex != widget.currentIndex) {
+      _prevIndex = oldWidget.currentIndex;
       _animateTo(widget.currentIndex.toDouble());
     }
   }
@@ -74,7 +75,6 @@ class _AppBottomNavState extends State<AppBottomNav>
     _controller
       ..reset()
       ..forward();
-    _currentPos = target;
   }
 
   @override
@@ -86,8 +86,8 @@ class _AppBottomNavState extends State<AppBottomNav>
   @override
   Widget build(BuildContext context) {
     const double barHeight = 62;
-    const double bubbleSize = 48;
-    const double barTopOffset = 18;
+    const double bubbleSize = 52;
+    const double barTopOffset = 20;
     const double totalHeight = barHeight + barTopOffset;
     const double innerInset = 12;
 
@@ -105,6 +105,13 @@ class _AppBottomNavState extends State<AppBottomNav>
               builder: (context, _) {
                 final pos = _posAnim.value;
                 final centerX = innerInset + slotWidth * (pos + 0.5);
+                final t = _controller.value;
+                final isAnimating = _controller.isAnimating;
+                final bubbleDip =
+                    isAnimating ? (1 - (2 * t - 1).abs()) * 10.0 : 0.0;
+                final bubbleIcon = (!isAnimating || t >= 0.5)
+                    ? _items[widget.currentIndex].icon
+                    : _items[_prevIndex].icon;
 
                 return Stack(
                   clipBehavior: Clip.none,
@@ -125,7 +132,7 @@ class _AppBottomNavState extends State<AppBottomNav>
                     // Floating active circular bubble centered in the U-cradle
                     Positioned(
                       left: centerX - (bubbleSize / 2),
-                      top: 0,
+                      top: bubbleDip,
                       child: Container(
                         width: bubbleSize,
                         height: bubbleSize,
@@ -142,13 +149,13 @@ class _AppBottomNavState extends State<AppBottomNav>
                           ],
                         ),
                         child: Icon(
-                          _items[widget.currentIndex].icon,
+                          bubbleIcon,
                           color: Colors.white,
-                          size: 26,
+                          size: 28,
                         ),
                       ),
                     ),
-                    // Tap targets & inactive icons
+                    // Tap targets & inactive icons (smoothly hidden near notch)
                     Positioned(
                       left: innerInset,
                       right: innerInset,
@@ -165,13 +172,12 @@ class _AppBottomNavState extends State<AppBottomNav>
                                   label: _items[i].label,
                                   selected: i == widget.currentIndex,
                                   child: Center(
-                                    child: AnimatedOpacity(
-                                      duration: const Duration(
-                                        milliseconds: 160,
-                                      ),
+                                    child: Opacity(
                                       opacity: i == widget.currentIndex
                                           ? 0.0
-                                          : 0.85,
+                                          : ((pos - i).abs() - 0.35)
+                                                  .clamp(0.0, 1.0) *
+                                              0.85,
                                       child: Icon(
                                         _items[i].inactiveIcon,
                                         color: Colors.white,
@@ -196,48 +202,36 @@ class _AppBottomNavState extends State<AppBottomNav>
   }
 }
 
-/// Material 3 primary-container style FAB (like Gmail / Google Drive):
-/// soft botanical sage surface, zero border, deep forest icon + label, and
-/// gentle elevation so it harmonizes with the dark forest curved nav bar.
+/// Compact circular compose FAB in Warm Terracotta (`#B84A27`) with a pencil
+/// icon — unobtrusive over cards and universally clear for creating an entry.
 class LogIssueFab extends StatelessWidget {
   const LogIssueFab({super.key, required this.onPressed});
 
   final VoidCallback onPressed;
 
-  static const Color _green = Color(0xFF163B26);
-  static const Color _surface = Color(0xFFD7EBDC);
+  static const Color _accent = Color(0xFFB84A27);
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: _surface,
-        elevation: 5,
-        shadowColor: _green.withValues(alpha: 0.22),
-        borderRadius: BorderRadius.circular(99),
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(99),
-          child: const SizedBox(
-            height: 54,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.add_rounded, color: _green, size: 24),
-                  SizedBox(width: 8),
-                  Text(
-                    'Log Issue',
-                    style: TextStyle(
-                      color: _green,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.1,
-                    ),
-                  ),
-                ],
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Tooltip(
+        message: 'Log Issue',
+        child: Material(
+          color: _accent,
+          elevation: 6,
+          shadowColor: _accent.withValues(alpha: 0.35),
+          shape: const CircleBorder(),
+          child: InkWell(
+            onTap: onPressed,
+            customBorder: const CircleBorder(),
+            child: const SizedBox(
+              width: 62,
+              height: 62,
+              child: Icon(
+                Icons.edit_outlined,
+                color: Colors.white,
+                size: 28,
               ),
             ),
           ),
@@ -256,8 +250,8 @@ class _CurvedNavPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const double cornerRadius = 22;
-    const double notchHalfWidth = 44;
-    const double notchDepth = 38;
+    const double notchHalfWidth = 47;
+    const double notchDepth = 41;
 
     final notchStart = (centerX - notchHalfWidth).clamp(
       cornerRadius,
