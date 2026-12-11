@@ -101,10 +101,14 @@ class PhotosTab extends StatelessWidget {
     super.key,
     required this.photos,
     required this.onAddPhoto,
+    this.onTakePhoto,
+    this.onUploadPhoto,
   });
 
   final List<PhotoSource> photos;
   final VoidCallback onAddPhoto;
+  final VoidCallback? onTakePhoto;
+  final VoidCallback? onUploadPhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -142,25 +146,61 @@ class PhotosTab extends StatelessWidget {
                 color: DetailColors.secondary,
               ),
             ),
-            const SizedBox(height: 18),
-            FilledButton.icon(
-              onPressed: onAddPhoto,
-              icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-              label: const Text('Add photo'),
-              style: FilledButton.styleFrom(
-                backgroundColor: DetailColors.primary,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(99),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: onTakePhoto ?? onAddPhoto,
+                    icon: const Icon(Icons.camera_alt_outlined, size: 19),
+                    label: const Text('Camera'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: DetailColors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 13,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                 ),
-                textStyle: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: onUploadPhoto ?? onAddPhoto,
+                    icon: const Icon(Icons.upload_rounded, size: 19),
+                    label: const Text('Upload'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: DetailColors.primary,
+                      backgroundColor: DetailColors.card,
+                      side: const BorderSide(
+                        color: DetailColors.primaryBorder,
+                        width: 1.4,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 13,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ],
         ),
