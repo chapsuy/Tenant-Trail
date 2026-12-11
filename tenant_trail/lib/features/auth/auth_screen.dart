@@ -191,6 +191,84 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
   }
 
+  Future<void> _pickDemoUserLogin() async {
+    if (_isSubmitting) return;
+    if (!ref.read(appConfigProvider).isMock) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Demo accounts are available in Mock Mode only.'),
+        ),
+      );
+      return;
+    }
+
+    final selectedEmail = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        backgroundColor: const Color(0xFFF1F7F2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: const Text(
+          'Demo Login (Mock Mode)',
+          style: TextStyle(
+            fontFamily: 'Manrope',
+            fontWeight: FontWeight.w800,
+            fontSize: 18,
+            color: _darkGreen,
+          ),
+        ),
+        children: [
+          SimpleDialogOption(
+            onPressed: () =>
+                Navigator.pop(dialogContext, DemoAuthCredentials.landlordEmail),
+            child: const ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                'Landlord — Sarah Jenkins',
+                style: TextStyle(
+                  fontFamily: 'Manrope',
+                  fontWeight: FontWeight.w700,
+                  color: _darkGreen,
+                ),
+              ),
+              subtitle: Text(
+                DemoAuthCredentials.landlordEmail,
+                style: TextStyle(fontFamily: 'Manrope', fontSize: 12),
+              ),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () =>
+                Navigator.pop(dialogContext, DemoAuthCredentials.tenantEmail),
+            child: const ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                'Tenant — Mark Torres (Unit 4B)',
+                style: TextStyle(
+                  fontFamily: 'Manrope',
+                  fontWeight: FontWeight.w700,
+                  color: _darkGreen,
+                ),
+              ),
+              subtitle: Text(
+                DemoAuthCredentials.tenantEmail,
+                style: TextStyle(fontFamily: 'Manrope', fontSize: 12),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (selectedEmail == null || !mounted) return;
+
+    setState(() {
+      _emailController.text = selectedEmail;
+      _passwordController.text = DemoAuthCredentials.password;
+      _errorMessage = null;
+    });
+    await _continue();
+  }
+
   Future<void> _handleForgotPassword() async {
     final email = _emailController.text.trim();
     if (email.isEmpty || !_emailPattern.hasMatch(email)) {
@@ -257,24 +335,27 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight - 44,
+                  minHeight: (constraints.maxHeight - 22).clamp(
+                    0.0,
+                    double.infinity,
+                  ),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const TenantTrailBranding(
-                      logoSize: 88,
+                      logoSize: 76,
                       showTitle: true,
                       showTagline: true,
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
                     _buildAuthCard(),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 12),
                     _buildFooter(),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 8),
                     const AuthProgressTrail(currentStep: 1),
                   ],
                 ),
@@ -291,8 +372,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       width: double.infinity,
       constraints: const BoxConstraints(maxWidth: 350),
       padding: const EdgeInsets.symmetric(
-        horizontal: 32,
-        vertical: 28,
+        horizontal: 28,
+        vertical: 18,
       ),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.2),
@@ -310,17 +391,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildSegmentControl(),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           _buildFormFields(),
           if (!_isSignUp) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: _isSubmitting ? null : _handleForgotPassword,
                 style: TextButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  minimumSize: const Size(0, 32),
+                  minimumSize: const Size(0, 28),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: const Text(
@@ -336,7 +417,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             ),
           ],
           if (_errorMessage != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Text(
               _errorMessage!,
               textAlign: TextAlign.center,
@@ -348,10 +429,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               ),
             ),
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
           SizedBox(
             width: double.infinity,
-            height: 58,
+            height: 54,
             child: ElevatedButton(
               onPressed: _isSubmitting ? null : _continue,
               style: ElevatedButton.styleFrom(
@@ -361,7 +442,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
-                  vertical: 16,
+                  vertical: 14,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(48),
@@ -386,11 +467,31 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     ),
             ),
           ),
-          const SizedBox(height: 16),
+          if (!_isSignUp) ...[
+            const SizedBox(height: 6),
+            TextButton(
+              onPressed: _isSubmitting ? null : _pickDemoUserLogin,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                minimumSize: const Size(0, 28),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text(
+                'Use Demo Account',
+                style: TextStyle(
+                  fontFamily: 'Manrope',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                  color: _darkGreen,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
           _buildOrDivider(),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           _buildGoogleButton(),
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
           _buildTermsText(),
         ],
       ),
@@ -465,7 +566,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
         ],
         _buildInputField(
           label: 'Email',
@@ -474,7 +575,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
         _buildInputField(
           label: 'Password',
           hint: 'Enter your password',
@@ -526,9 +627,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             color: _textColor,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         SizedBox(
-          height: 54,
+          height: 50,
           child: TextField(
             controller: controller,
             enabled: !_isSubmitting,
@@ -558,7 +659,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               ),
               filled: true,
               fillColor: Colors.white.withValues(alpha: 0.3),
-              contentPadding: const EdgeInsets.fromLTRB(16, 17, 16, 15),
+              contentPadding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
               suffixIcon: suffixIcon,
               suffixIconConstraints: const BoxConstraints(
                 minWidth: 44,
@@ -626,7 +727,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Widget _buildGoogleButton() {
     return SizedBox(
       width: double.infinity,
-      height: 54,
+      height: 50,
       child: OutlinedButton(
         onPressed: _isSubmitting ? null : _continueWithGoogle,
         style: OutlinedButton.styleFrom(

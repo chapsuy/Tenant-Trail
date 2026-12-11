@@ -72,7 +72,7 @@ void main() {
       );
 
       expect(find.text('Full Name'), findsNothing);
-      expect(find.text('Use Demo Account'), findsNothing);
+      expect(find.text('Use Demo Account'), findsOneWidget);
 
       final fields = find.byType(TextField);
       await tester.enterText(fields.at(0), MockStore.demoTenantEmail);
