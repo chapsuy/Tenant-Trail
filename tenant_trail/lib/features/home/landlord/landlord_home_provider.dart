@@ -9,6 +9,8 @@ import '../../../backend/providers.dart';
 class LandlordHomeData {
   const LandlordHomeData({
     required this.landlordName,
+    required this.landlordFullName,
+    this.landlordAvatarUrl,
     required this.units,
     required this.openIssues,
     required this.openIssuesByUnit,
@@ -17,6 +19,8 @@ class LandlordHomeData {
   });
 
   final String landlordName;
+  final String landlordFullName;
+  final String? landlordAvatarUrl;
   final List<Unit> units;
   final int openIssues;
   final Map<String, int> openIssuesByUnit;
@@ -51,6 +55,8 @@ final landlordHomeProvider = FutureProvider.autoDispose<LandlordHomeData>((
   if (units.isEmpty) {
     return LandlordHomeData(
       landlordName: landlordName,
+      landlordFullName: fullName.isEmpty ? 'Landlord' : fullName,
+      landlordAvatarUrl: profile.avatarUrl,
       units: const [],
       openIssues: 0,
       openIssuesByUnit: const {},
@@ -116,6 +122,8 @@ final landlordHomeProvider = FutureProvider.autoDispose<LandlordHomeData>((
 
   return LandlordHomeData(
     landlordName: landlordName,
+    landlordFullName: fullName.isEmpty ? 'Landlord' : fullName,
+    landlordAvatarUrl: profile.avatarUrl,
     units: units,
     openIssues: openIssues,
     openIssuesByUnit: openIssuesByUnit,

@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 class LandlordHeaderSection extends StatelessWidget {
   final String landlordName;
+  final String? landlordFullName;
+  final String? landlordAvatarUrl;
   final int totalUnits;
   final int openIssues;
   final VoidCallback onAddUnitPressed;
@@ -10,6 +14,8 @@ class LandlordHeaderSection extends StatelessWidget {
   const LandlordHeaderSection({
     super.key,
     this.landlordName = 'Sarah',
+    this.landlordFullName,
+    this.landlordAvatarUrl,
     required this.totalUnits,
     required this.openIssues,
     required this.onAddUnitPressed,
@@ -19,8 +25,33 @@ class LandlordHeaderSection extends StatelessWidget {
   static const Color _brandGreen = Color(0xFF236138);
   static const Color _issueOrange = Color(0xFFC85A28);
 
+  String get _initials {
+    final source = (landlordFullName?.trim().isNotEmpty ?? false)
+        ? landlordFullName!.trim()
+        : landlordName.trim();
+    final parts = source.split(RegExp(r'\s+'));
+    if (parts.isEmpty || parts.first.isEmpty) return 'L';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  ImageProvider? get _avatarImage {
+    final path = landlordAvatarUrl?.trim();
+    if (path == null || path.isEmpty) return null;
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return NetworkImage(path);
+    }
+    final file = File(path);
+    if (file.existsSync()) {
+      return FileImage(file);
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final imageProvider = _avatarImage;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -70,19 +101,30 @@ class LandlordHeaderSection extends StatelessWidget {
               const SizedBox(width: 12),
               GestureDetector(
                 onTap: onProfilePressed,
-                child: CircleAvatar(
-                  radius: 19,
-                  backgroundColor: const Color(0xFFE8F1EC),
-                  child: Text(
-                    landlordName.trim().isNotEmpty
-                        ? landlordName.trim()[0].toUpperCase()
-                        : 'L',
-                    style: const TextStyle(
-                      fontFamily: 'Manrope',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: _brandGreen,
+                child: Container(
+                  padding: const EdgeInsets.all(1.5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0xFFD5E3DA),
+                      width: 1.5,
                     ),
+                  ),
+                  child: CircleAvatar(
+                    radius: 19,
+                    backgroundColor: const Color(0xFFE8F1EC),
+                    backgroundImage: imageProvider,
+                    child: imageProvider == null
+                        ? Text(
+                            _initials,
+                            style: const TextStyle(
+                              fontFamily: 'Manrope',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: _brandGreen,
+                            ),
+                          )
+                        : null,
                   ),
                 ),
               ),
