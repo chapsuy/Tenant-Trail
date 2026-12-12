@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart';
@@ -578,9 +578,9 @@ class _WelcomePage extends StatelessWidget {
       builder: (context, constraints) {
         final compact =
             constraints.maxHeight < 460 || constraints.maxWidth < 340;
-        final logoSize = compact ? 124.0 : 160.0;
-        final titleSize = compact ? 32.0 : 40.0;
-        final taglineSize = compact ? 13.5 : 15.0;
+        final logoSize = compact ? 104.0 : 120.0;
+        final titleSize = compact ? 28.0 : 34.0;
+        final taglineSize = compact ? 15.0 : 16.5;
 
         return Center(
           child: Padding(
@@ -592,7 +592,7 @@ class _WelcomePage extends StatelessWidget {
                   logoSize: logoSize,
                   titleFontSize: titleSize,
                   taglineFontSize: taglineSize,
-                  logoSpacing: compact ? 14 : 20,
+                  logoSpacing: compact ? 18 : 24,
                   taglineSpacing: compact ? 8 : 10,
                   enableHero: true,
                   logoEntrance: logoEntrance,
@@ -665,26 +665,24 @@ class _GetStartedButtonState extends State<_GetStartedButton> {
         height: 64,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: _isPressed ? const Color(0xFFFDF9F5) : const Color(0xFF3D7A4F),
+          color: _isPressed ? const Color(0xFF1F5634) : const Color(0xFF163B26),
           borderRadius: BorderRadius.circular(16),
-          boxShadow: _isPressed
-              ? [
-                  BoxShadow(
-                    color: const Color(0xFF3D7A4F).withValues(alpha: 0.2),
-                    offset: const Offset(0, 12),
-                    blurRadius: 24,
-                  ),
-                ]
-              : [],
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF163B26).withValues(alpha: 0.22),
+              offset: const Offset(0, 8),
+              blurRadius: 20,
+            ),
+          ],
         ),
-        child: Text(
+        child: const Text(
           'Get Started',
           style: TextStyle(
             fontFamily: 'Manrope',
             fontWeight: FontWeight.w700,
-            fontSize: 16,
-            height: 1.5,
-            color: _isPressed ? const Color(0xFF615E56) : Colors.white,
+            fontSize: 16.5,
+            height: 1.4,
+            color: Colors.white,
           ),
         ),
       ),

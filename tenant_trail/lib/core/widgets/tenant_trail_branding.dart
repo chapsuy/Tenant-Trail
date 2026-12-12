@@ -1,4 +1,4 @@
-import 'dart:ui';
+﻿import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -16,6 +16,7 @@ class TenantTrailBranding extends StatelessWidget {
   final bool showTagline;
   final bool horizontal;
   final bool enableHero;
+  final bool lightOnDark;
   final Animation<double>? logoEntrance;
   final Animation<double>? titleEntrance;
   final Animation<double>? taglineEntrance;
@@ -31,33 +32,52 @@ class TenantTrailBranding extends StatelessWidget {
     this.showTagline = true,
     this.horizontal = false,
     this.enableHero = false,
+    this.lightOnDark = false,
     this.logoEntrance,
     this.titleEntrance,
     this.taglineEntrance,
   });
+
+  static const ColorFilter _forestLogoFilter = ColorFilter.matrix(<double>[
+    0.22, 0.08, 0.02, 0, 12,
+    0.10, 0.56, 0.06, 0, 26,
+    0.04, 0.14, 0.24, 0, 14,
+    0,    0,    0,    1, 0,
+  ]);
 
   static RectTween _linearRectTween(Rect? begin, Rect? end) {
     return RectTween(begin: begin, end: end);
   }
 
   Widget _buildLogoBox(double size) {
-    final radius = horizontal ? 12.0 : size * (24.0 / 128.0);
+    final radius = horizontal ? 14.0 : size * (26.0 / 128.0);
     return Container(
       width: size,
       height: size,
       padding: EdgeInsets.all(size * (16 / 128)),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.4),
+        color: lightOnDark
+            ? Colors.white.withValues(alpha: 0.96)
+            : const Color(0xFFFFFFFF),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.3),
+          color: lightOnDark
+              ? Colors.white.withValues(alpha: 0.25)
+              : const Color(0xFFE2DFD5),
           width: 1,
         ),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 2),
+          BoxShadow(
+            color: const Color(0xFF163B26).withValues(alpha: 0.10),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
         ],
       ),
-      child: Image.asset('assets/images/app_icon.png', fit: BoxFit.contain),
+      child: ColorFiltered(
+        colorFilter: _forestLogoFilter,
+        child: Image.asset('assets/images/app_icon.png', fit: BoxFit.contain),
+      ),
     );
   }
 
@@ -187,15 +207,18 @@ class TenantTrailBranding extends StatelessWidget {
       fontWeight: FontWeight.w800,
       fontSize: effectiveTitleSize,
       height: 1.2,
-      color: const Color(0xFF236138),
+      letterSpacing: -0.4,
+      color: lightOnDark ? Colors.white : const Color(0xFF163B26),
     );
 
     final taglineStyle = TextStyle(
       fontFamily: 'Manrope',
-      fontWeight: FontWeight.w400,
+      fontWeight: FontWeight.w500,
       fontSize: effectiveTaglineSize,
       height: lerpDouble(1.5, 1.625, 1.0),
-      color: const Color(0xFF404941),
+      color: lightOnDark
+          ? Colors.white.withValues(alpha: 0.78)
+          : const Color(0xFF4E5D53),
     );
 
     final logoWidget = _wrapEntrance(
