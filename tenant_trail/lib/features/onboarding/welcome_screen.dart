@@ -703,7 +703,7 @@ class _OnboardingToAuthRoute extends PageRoute<void> {
   bool get maintainState => true;
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 1100);
+  Duration get transitionDuration => const Duration(milliseconds: 1800);
 
   @override
   Duration get reverseTransitionDuration => const Duration(milliseconds: 750);
