@@ -19,8 +19,6 @@ import 'repositories/unit_repository.dart';
 import 'data/mock/mock_issue_detail_repository.dart';
 import 'repositories/issue_detail_repository.dart';
 
-
-
 final appConfigProvider = Provider<AppConfig>(
   (ref) => AppConfig.fromEnvironment(),
 );
@@ -74,7 +72,6 @@ final issueDetailRepositoryProvider = Provider<IssueDetailRepository>((ref) {
   }
   return MockIssueDetailRepository(ref.watch(mockStoreProvider));
 });
-
 
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
   final config = ref.watch(appConfigProvider);
@@ -165,15 +162,4 @@ Future<AuthDestination> resolveAuthDestination(AuthRepository authRepo) async {
   }
   final hasUnit = await authRepo.hasActiveUnit();
   return hasUnit ? AuthDestination.tenantHome : AuthDestination.tenantJoinUnit;
-}
-
-/// Demo credentials exposed for Mock Mode UI convenience without importing
-/// `backend/data/` from frontend screens.
-class DemoAuthCredentials {
-  const DemoAuthCredentials._();
-
-  static const landlordEmail = MockStore.demoLandlordEmail;
-  static const tenantEmail = MockStore.demoTenantEmail;
-  static const password = MockStore.demoPassword;
-  static const validInviteCode = MockStore.demoInviteCode;
 }
