@@ -38,13 +38,6 @@ class TenantTrailBranding extends StatelessWidget {
     this.taglineEntrance,
   });
 
-  static const ColorFilter _forestLogoFilter = ColorFilter.matrix(<double>[
-    0.22, 0.08, 0.02, 0, 12,
-    0.10, 0.56, 0.06, 0, 26,
-    0.04, 0.14, 0.24, 0, 14,
-    0,    0,    0,    1, 0,
-  ]);
-
   static RectTween _linearRectTween(Rect? begin, Rect? end) {
     return RectTween(begin: begin, end: end);
   }
@@ -74,10 +67,7 @@ class TenantTrailBranding extends StatelessWidget {
           ),
         ],
       ),
-      child: ColorFiltered(
-        colorFilter: _forestLogoFilter,
-        child: Image.asset('assets/images/app_icon.png', fit: BoxFit.contain),
-      ),
+      child: Image.asset('assets/images/app_icon.png', fit: BoxFit.contain),
     );
   }
 

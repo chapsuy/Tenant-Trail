@@ -30,6 +30,7 @@
   <a href="#install-via-apk-android">Install (APK)</a> &bull;
   <a href="#features">Features</a> &bull;
   <a href="#issue-lifecycle">Issue Lifecycle</a> &bull;
+  <a href="#sdg-alignment">SDG Alignment</a> &bull;
   <a href="#architecture">Architecture</a> &bull;
   <a href="#tech-stack">Tech Stack</a> &bull;
   <a href="#getting-started-run-from-source">Getting Started</a> &bull;
@@ -124,7 +125,7 @@ flutter build apk --release --dart-define-from-file=env.json
 <h3>Onboarding &amp; Account Security</h3>
 
 <ul>
-  <li><strong>Animated Onboarding:</strong> 4-page onboarding carousel with a spring-physics liquid wave transition and Hero branding glide into authentication.</li>
+  <li><strong>Animated Launch &amp; Onboarding:</strong> Branded splash screen with a zoom-in logo transition into a 4-page onboarding carousel featuring a spring-physics liquid wave wipe and Hero branding glide into authentication.</li>
   <li><strong>Flexible Sign-In:</strong> Email/password authentication, Google Sign-In, Terms of Service &amp; Privacy Policy consent modal on sign-up, and password recovery via deep link (<code>tenanttrail://reset-password</code>).</li>
   <li><strong>Permanent Role Lock &amp; Auto-Routing:</strong> Role (<code>landlord</code> or <code>tenant</code>) is confirmed and locked at the database level; <code>AuthGate</code> automatically routes returning sessions to the proper shell or onboarding step.</li>
   <li><strong>Profile Controls:</strong> Edit display name (plus landlord bio), pick a profile photo, toggle push/email notification settings, leave an assigned unit (tenant), and sign out cleanly.</li>
@@ -157,6 +158,31 @@ flutter build apk --release --dart-define-from-file=env.json
 <p>
   <em>If the other party requests a reschedule during <strong>Scheduled</strong>, the status remains <code>scheduled</code> until a new time window is proposed and confirmed.</em>
 </p>
+
+---
+
+<h2>SDG Alignment</h2>
+
+<table>
+  <tbody>
+    <tr>
+      <td width="136" align="center" valign="middle">
+        <img src="tenant_trail/assets/images/sdg11.png" alt="SDG 11: Sustainable Cities and Communities" width="112" height="112" />
+      </td>
+      <td valign="middle">
+        <p>
+          <strong>SDG 11: Sustainable Cities and Communities</strong> &nbsp;&bull;&nbsp; <sub>Target 11.1: Safe &amp; Adequate Housing</sub><br />
+          Home is more than four walls, and a fair fix for a leaky roof shouldn't depend on who has the better memory.
+        </p>
+        <ul>
+          <li><strong>Safer Rental Homes:</strong> Photo-documented repair requests keep critical maintenance moving from report to resolution.</li>
+          <li><strong>Shared Accountability:</strong> Immutable timestamped audit trails and exportable PDF records prevent disputes and lost messages.</li>
+          <li><strong>Transparent Coordination:</strong> Structured repair windows and live notes help landlords and tenants maintain habitable living spaces.</li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
 
 ---
 
@@ -312,7 +338,7 @@ Tenant-Trail/
     ├── supabase/
     │   └── migrations/                  # Ordered SQL schema, RLS & RPC migrations (0000-0005)
     ├── lib/
-    │   ├── main.dart                    # Cloud-only Supabase init, ProviderScope & AuthGate
+    │   ├── main.dart                    # Cloud-only Supabase init, ProviderScope, Splash & AuthGate
     │   ├── backend/
     │   │   ├── config/                  # AppConfig (mock/cloud mode + env keys)
     │   │   ├── models/                  # Enums, UserProfile, Unit, Invite, Issue, Detail models
@@ -326,6 +352,7 @@ Tenant-Trail/
     │   │   └── widgets/                 # TenantTrailBranding & AppBottomNav
     │   ├── dev/                         # Standalone preview entry points
     │   └── features/
+    │       ├── splash/                  # AnimatedSplashScreen (zoom-in logo launch transition)
     │       ├── onboarding/              # 4-page WelcomeScreen & spring-physics FluidEdge
     │       ├── auth/                    # Auth, Choose Role, Landlord/Tenant Signup, Reset Password, Legal Docs
     │       ├── home/                    # Landlord & Tenant home dashboards

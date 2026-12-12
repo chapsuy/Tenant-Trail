@@ -378,7 +378,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
         : math.min(currentPage, _featurePageCount - 1);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFA9D7BE),
+      backgroundColor: const Color(0xFFF6F5F0),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final screenWidth = constraints.maxWidth;
@@ -436,9 +436,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
                                         color: activeDotIndex == index
-                                            ? const Color(0xFF236138)
+                                            ? const Color(0xFF163B26)
                                             : Colors.white.withValues(
-                                                alpha: 0.4,
+                                                alpha: 0.45,
                                               ),
                                       ),
                                     ),
@@ -534,22 +534,23 @@ class _FeaturePage extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: 'Manrope',
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                     fontSize: compact ? 24 : 28,
                     height: 1.2,
-                    color: const Color(0xFF236138),
+                    letterSpacing: -0.4,
+                    color: const Color(0xFF163B26),
                   ),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   description,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Manrope',
-                    fontWeight: FontWeight.w400,
-                    fontSize: 15,
-                    height: 1.5,
-                    color: Color(0xFF404941),
+                    fontWeight: FontWeight.w500,
+                    fontSize: compact ? 14.5 : 15.5,
+                    height: 1.55,
+                    color: const Color(0xFF4E5D53),
                   ),
                 ),
               ],
