@@ -35,9 +35,7 @@ class _LandlordHomeScreenState extends ConsumerState<LandlordHomeScreen> {
 
     try {
       await ref.read(landlordHomeProvider.future);
-    } catch (_) {
-      // The provider's error state is displayed by the homepage.
-    }
+    } catch (_) {}
   }
 
   Future<void> _openAddUnit(BuildContext context, WidgetRef ref) async {

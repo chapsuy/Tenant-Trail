@@ -28,17 +28,14 @@ void main() {
         ),
       );
 
-      // Full Name field is visible on Sign Up tab.
       expect(find.text('Full Name'), findsOneWidget);
 
-      // Submitting empty fields shows validation error.
       await tester.ensureVisible(find.text('Continue'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Continue'));
       await tester.pump();
       expect(find.text('Please enter your full name.'), findsOneWidget);
 
-      // Fill Full Name, Email, Password and continue.
       final fields = find.byType(TextField);
       await tester.enterText(fields.at(0), 'Jamie Cruz');
       await tester.enterText(fields.at(1), 'jamie@example.com');

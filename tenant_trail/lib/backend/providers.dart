@@ -108,8 +108,6 @@ typedef MockLandlordUnitSummary = ({
   String unitName,
 });
 
-/// Mock-mode helper used by the log-issue screens. Returns the units of the
-/// signed-in mock landlord. Call [ensureMockRoleSession] first.
 List<MockLandlordUnitSummary> loadMockLandlordUnits(
   ProviderContainer container,
 ) {
@@ -126,8 +124,6 @@ List<MockLandlordUnitSummary> loadMockLandlordUnits(
   ];
 }
 
-/// Mock-mode helper: makes sure the mock store is signed in as a user with
-/// [role] (the demo landlord or the first demo tenant).
 void ensureMockRoleSession(ProviderContainer container, UserRole role) {
   if (container.read(appConfigProvider).isCloud) return;
   final store = container.read(mockStoreProvider);
@@ -148,7 +144,6 @@ enum AuthDestination {
   tenantJoinUnit,
 }
 
-/// Resolves where an authenticated (or signed-out) user should land.
 Future<AuthDestination> resolveAuthDestination(AuthRepository authRepo) async {
   if (authRepo.currentUserId == null) {
     return AuthDestination.welcome;

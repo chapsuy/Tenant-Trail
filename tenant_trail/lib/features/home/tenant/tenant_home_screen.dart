@@ -33,9 +33,7 @@ class TenantHomeScreen extends ConsumerWidget {
 
             try {
               await ref.read(tenantHomeProvider.future);
-            } catch (_) {
-              // The provider's error state is displayed by the homepage.
-            }
+            } catch (_) {}
           },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -280,7 +278,6 @@ class TenantHomeScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Welcome section
         const Text(
           'Welcome back',
           style: TextStyle(
@@ -304,7 +301,6 @@ class TenantHomeScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 24),
 
-        // Current residence
         if (unit != null)
           ResidenceCard(
             unitName: unit.unitNumber,
@@ -320,7 +316,6 @@ class TenantHomeScreen extends ConsumerWidget {
 
         const SizedBox(height: 20),
 
-        // Issue statistics
         IssueStatistics(
           resolvedCount: data.resolvedCount,
           openCount: data.openCount,
@@ -328,7 +323,6 @@ class TenantHomeScreen extends ConsumerWidget {
 
         const SizedBox(height: 28),
 
-        // Recent activity
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -491,7 +485,6 @@ class TenantHomeScreen extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Continuous vertical timeline indicator
           SizedBox(
             width: 24,
             child: Stack(
@@ -544,7 +537,6 @@ class TenantHomeScreen extends ConsumerWidget {
 
           const SizedBox(width: 10),
 
-          // Activity card
           Expanded(
             child: Padding(
               padding: EdgeInsets.only(bottom: isLast ? 0 : 16),
@@ -575,7 +567,6 @@ class TenantHomeScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Issue title and status
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -617,7 +608,6 @@ class TenantHomeScreen extends ConsumerWidget {
                           ],
                         ),
 
-                        // Issue description
                         if (issue.description.trim().isNotEmpty) ...[
                           const SizedBox(height: 6),
                           Text(
@@ -635,7 +625,6 @@ class TenantHomeScreen extends ConsumerWidget {
 
                         const SizedBox(height: 10),
 
-                        // Last updated date and time
                         Text(
                           dateLabel,
                           style: const TextStyle(

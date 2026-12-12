@@ -43,7 +43,6 @@ class ResidenceCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Residence header
                   Row(
                     children: [
                       Expanded(
@@ -104,7 +103,6 @@ class ResidenceCard extends StatelessWidget {
 
                   const SizedBox(height: 14),
 
-                  // Residence image and active tenancy badge
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: SizedBox(
@@ -171,7 +169,6 @@ class ResidenceCard extends StatelessWidget {
 
                   const SizedBox(height: 14),
 
-                  // Address and details
                   Row(
                     children: [
                       const Icon(

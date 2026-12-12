@@ -215,7 +215,6 @@ class _UnitCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Residence image and tenancy badge
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: SizedBox(
@@ -301,7 +300,6 @@ class _UnitCard extends StatelessWidget {
 
                 const SizedBox(height: 10),
 
-                // Unit number and details indicator
                 Row(
                   children: [
                     Expanded(
@@ -325,7 +323,6 @@ class _UnitCard extends StatelessWidget {
                   ],
                 ),
 
-                // Property nickname
                 if (nickname.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(
@@ -343,7 +340,6 @@ class _UnitCard extends StatelessWidget {
 
                 const SizedBox(height: 5),
 
-                // Address
                 Row(
                   children: [
                     const Icon(
@@ -371,7 +367,6 @@ class _UnitCard extends StatelessWidget {
 
                 const Divider(height: 18, color: Color(0xFFEAECE9)),
 
-                // Tenant count and open issues
                 Row(
                   children: [
                     Expanded(

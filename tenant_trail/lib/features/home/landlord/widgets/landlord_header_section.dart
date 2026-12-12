@@ -92,7 +92,6 @@ class LandlordHeaderSection extends StatelessWidget {
 
         const Divider(height: 1, thickness: 1, color: Color(0xFFEAECE9)),
 
-        // Greeting, statistics, and Add New Unit
         Container(
           decoration: const BoxDecoration(
             gradient: RadialGradient(
@@ -128,7 +127,6 @@ class LandlordHeaderSection extends StatelessWidget {
               ),
               const SizedBox(height: 24),
 
-              // Statistics
               Row(
                 children: [
                   Expanded(
@@ -153,7 +151,6 @@ class LandlordHeaderSection extends StatelessWidget {
 
               const SizedBox(height: 18),
 
-              // Add New Unit button
               SizedBox(
                 width: double.infinity,
                 height: 48,
