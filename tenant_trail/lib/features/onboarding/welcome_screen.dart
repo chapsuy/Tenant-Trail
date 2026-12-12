@@ -703,12 +703,10 @@ class _OnboardingToAuthRoute extends PageRoute<void> {
   bool get maintainState => true;
 
   @override
-  Duration get transitionDuration =>
-      const Duration(milliseconds: 780);
+  Duration get transitionDuration => const Duration(milliseconds: 1100);
 
   @override
-  Duration get reverseTransitionDuration =>
-      const Duration(milliseconds: 520);
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 750);
 
   @override
   Widget buildPage(
@@ -727,9 +725,7 @@ class _OnboardingToAuthRoute extends PageRoute<void> {
     Widget child,
   ) {
     return FadeTransition(
-      opacity: animation.drive(
-        CurveTween(curve: Curves.easeInOutCubic),
-      ),
+      opacity: animation.drive(CurveTween(curve: Curves.easeInOutCubic)),
       child: child,
     );
   }

@@ -61,7 +61,6 @@ class _AddNewUnitScreenState extends ConsumerState<AddNewUnitScreen> {
       final unitRepository = ref.read(unitRepositoryProvider);
       final inviteRepository = ref.read(inviteRepositoryProvider);
 
-      // Create the unit only if it has not been created yet.
       if (_createdUnitId == null) {
         final unit = await unitRepository.createUnit(
           address: address,
@@ -73,13 +72,11 @@ class _AddNewUnitScreenState extends ConsumerState<AddNewUnitScreen> {
 
         if (!mounted) return;
 
-        // Refresh the homepage even if invitation creation fails.
         ref.invalidate(landlordHomeProvider);
       }
 
       if (!mounted) return;
 
-      // Generate an invitation for the newly created unit.
       final invite = await inviteRepository.createInvite(
         unitId: _createdUnitId!,
         tenantEmail: tenantEmail,
@@ -179,7 +176,6 @@ class _AddNewUnitScreenState extends ConsumerState<AddNewUnitScreen> {
                 content: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Success icon
                     Container(
                       width: 68,
                       height: 68,
@@ -223,7 +219,6 @@ class _AddNewUnitScreenState extends ConsumerState<AddNewUnitScreen> {
 
                     const SizedBox(height: 20),
 
-                    // Invitation code
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(
@@ -267,7 +262,6 @@ class _AddNewUnitScreenState extends ConsumerState<AddNewUnitScreen> {
 
                     const SizedBox(height: 16),
 
-                    // Tenant email
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -293,7 +287,6 @@ class _AddNewUnitScreenState extends ConsumerState<AddNewUnitScreen> {
 
                     const SizedBox(height: 8),
 
-                    // Invitation expiry
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -318,7 +311,6 @@ class _AddNewUnitScreenState extends ConsumerState<AddNewUnitScreen> {
 
                     const SizedBox(height: 22),
 
-                    // Copy invitation code
                     SizedBox(
                       width: double.infinity,
                       height: 46,
@@ -373,7 +365,6 @@ class _AddNewUnitScreenState extends ConsumerState<AddNewUnitScreen> {
 
                     const SizedBox(height: 10),
 
-                    // Return to landlord homepage
                     SizedBox(
                       width: double.infinity,
                       height: 46,
@@ -454,7 +445,6 @@ class _AddNewUnitScreenState extends ConsumerState<AddNewUnitScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Introduction
                   const Text(
                     'Set Up Your Unit',
                     style: TextStyle(
@@ -481,7 +471,6 @@ class _AddNewUnitScreenState extends ConsumerState<AddNewUnitScreen> {
 
                   const SizedBox(height: 22),
 
-                  // Unit information form
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
@@ -519,7 +508,6 @@ class _AddNewUnitScreenState extends ConsumerState<AddNewUnitScreen> {
                                 requiredField: false,
                               );
 
-                              // Stack the fields on narrow screens.
                               if (constraints.maxWidth < 260 ||
                                   MediaQuery.textScalerOf(context).scale(1) >
                                       1.2) {
@@ -553,7 +541,6 @@ class _AddNewUnitScreenState extends ConsumerState<AddNewUnitScreen> {
                             isEmail: true,
                           ),
 
-                          // Explain the locked fields during retry.
                           if (_createdUnitId != null) ...[
                             const SizedBox(height: 14),
                             Container(
@@ -592,7 +579,6 @@ class _AddNewUnitScreenState extends ConsumerState<AddNewUnitScreen> {
 
                           const SizedBox(height: 22),
 
-                          // Generate invitation button
                           SizedBox(
                             width: double.infinity,
                             height: 48,
@@ -665,7 +651,6 @@ class _AddNewUnitScreenState extends ConsumerState<AddNewUnitScreen> {
 
                   const SizedBox(height: 18),
 
-                  // Informational section
                   _buildInfoSection(),
                 ],
               ),
@@ -818,11 +803,7 @@ class _AddNewUnitScreenState extends ConsumerState<AddNewUnitScreen> {
                 'details and issue logs secure.',
           ),
 
-          const Divider(
-            height: 28,
-            thickness: 1,
-            color: _borderColor,
-          ),
+          const Divider(height: 28, thickness: 1, color: _borderColor),
 
           _buildInfoRow(
             icon: Icons.auto_awesome_outlined,
@@ -851,11 +832,7 @@ class _AddNewUnitScreenState extends ConsumerState<AddNewUnitScreen> {
             color: _softGreen,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(
-            icon,
-            color: _brandGreen,
-            size: 24,
-          ),
+          child: Icon(icon, color: _brandGreen, size: 24),
         ),
 
         const SizedBox(width: 12),

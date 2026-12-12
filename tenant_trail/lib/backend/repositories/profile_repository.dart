@@ -19,7 +19,6 @@ abstract class ProfileRepository {
     String? nickname,
   });
 
-  /// Removes the active tenant from the unit if occupied, or deletes the vacant unit.
   Future<void> removeTenantOrUnit(String unitId);
 
   Future<TenantUnitDetails?> getTenantUnitDetails();

@@ -183,7 +183,6 @@ class _RequestCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Tenant information and priority
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -259,7 +258,6 @@ class _RequestCard extends StatelessWidget {
 
             const SizedBox(height: 14),
 
-            // Issue title
             Text(
               request.title,
               style: const TextStyle(
@@ -270,7 +268,6 @@ class _RequestCard extends StatelessWidget {
               ),
             ),
 
-            // Issue description
             if (request.description.trim().isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
@@ -288,7 +285,6 @@ class _RequestCard extends StatelessWidget {
 
             const SizedBox(height: 16),
 
-            // Request actions
             Row(
               children: [
                 Expanded(
