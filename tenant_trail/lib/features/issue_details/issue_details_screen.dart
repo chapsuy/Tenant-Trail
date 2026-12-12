@@ -1245,7 +1245,15 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
           ),
         ),
         const SizedBox(height: 6),
-        SizedBox(height: 26, child: Center(child: value)),
+        SizedBox(
+          height: 26,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Center(
+              child: FittedBox(fit: BoxFit.scaleDown, child: value),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -1412,7 +1420,7 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
           children: [
             for (var i = 0; i < actions.length; i++)
               Expanded(
-                flex: actions[i].primary ? 2 : 1,
+                flex: actions[i].primary ? 3 : 2,
                 child: Padding(
                   padding: EdgeInsets.only(left: i == 0 ? 0 : 10),
                   child: _actionButton(actions[i]),
@@ -1437,10 +1445,14 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
           ? FilledButton.icon(
               onPressed: onPressed,
               icon: Icon(action.icon, size: 19),
-              label: Text(action.label),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(action.label, maxLines: 1, softWrap: false),
+              ),
               style: FilledButton.styleFrom(
                 backgroundColor: _heroDark,
                 foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
                 elevation: 0,
                 shape: shape,
                 textStyle: text,
@@ -1450,10 +1462,14 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen> {
               onPressed: onPressed,
               style: TextButton.styleFrom(
                 foregroundColor: DetailColors.secondary,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 shape: shape,
                 textStyle: text,
               ),
-              child: Text(action.label),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(action.label, maxLines: 1, softWrap: false),
+              ),
             ),
     );
   }
