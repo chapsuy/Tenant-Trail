@@ -500,6 +500,8 @@ class _LandlordHomeScreenState extends ConsumerState<LandlordHomeScreen> {
       children: [
         LandlordHeaderSection(
           landlordName: data.landlordName,
+          landlordFullName: data.landlordFullName,
+          landlordAvatarUrl: data.landlordAvatarUrl,
           totalUnits: data.totalUnits,
           openIssues: data.openIssues,
           onAddUnitPressed: () => _openAddUnit(context, ref),
