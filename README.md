@@ -27,7 +27,6 @@
 </p>
 
 <p>
-  <a href="#install-via-apk-android">Install (APK)</a> &bull;
   <a href="#features">Features</a> &bull;
   <a href="#issue-lifecycle">Issue Lifecycle</a> &bull;
   <a href="#sdg-alignment">SDG Alignment</a> &bull;
@@ -38,54 +37,6 @@
 </p>
 
 </div>
-
----
-
-<h2>Install via APK (Android)</h2>
-
-<p>Just want to try the app? Install it directly on your Android phone, no coding required.</p>
-
-<ol>
-  <li>
-    <strong>Download the APK</strong> from the
-    <a href="https://github.com/chapsuy/Tenant-Trail/releases/latest">latest GitHub Release</a>
-    (file name: <code>app-release.apk</code>). You can open that link on your phone, or download it on a computer and transfer it over.
-  </li>
-  <li>
-    <strong>Allow installs from your browser or file manager.</strong> When Android asks, go to
-    <em>Settings &rarr; Install unknown apps</em> and turn on <em>Allow from this source</em> for the app you used to download the file.
-    (The exact wording varies by phone brand.)
-  </li>
-  <li>
-    <strong>Open the downloaded file</strong> and tap <strong>Install</strong>. If Play Protect shows a warning, choose <em>Install anyway</em>, since the app is not distributed through the Play Store.
-  </li>
-  <li>
-    <strong>Launch Tenant Trail</strong> and sign up as a <em>Landlord</em> or <em>Tenant</em>.
-  </li>
-</ol>
-
-<blockquote>
-  <strong>Note:</strong> The role you choose at sign-up is permanent for that account. To test both sides, use two accounts
-  (for example, one landlord on one phone and one tenant on another). A tenant joins a unit using the 6-digit invite code the landlord generates.
-</blockquote>
-
-<details>
-  <summary><strong>Build the APK yourself (Click to expand)</strong></summary>
-  <br />
-
-```bash
-cd tenant_trail
-flutter pub get
-
-# Cloud Mode build (requires env.json, see "Getting Started")
-flutter build apk --release --dart-define-from-file=env.json
-```
-
-  <p>
-    The APK is created at <code>tenant_trail/build/app/outputs/flutter-apk/app-release.apk</code>.
-    Config values are baked in at build time, so an APK built <em>without</em> <code>--dart-define-from-file</code> runs in offline <strong>Mock Mode</strong>.
-  </p>
-</details>
 
 ---
 
@@ -384,7 +335,20 @@ flutter test
 flutter build apk --release --dart-define-from-file=env.json
 ```
 
+---
+
+<h2>Academic Disclaimer</h2>
+
+<ul>
+  <li><strong>Educational project:</strong> Tenant Trail was developed as a course requirement for <em>IT 331: Application Development and Emerging Technologies</em> at the College of Informatics and Computing Sciences, Batangas State University.</li>
+  <li><strong>Original work:</strong> The system design, code, and documentation were created by our group for this course. Third-party packages, libraries, and online references are used under their own licenses and are acknowledged in the Tech Stack and project documentation.</li>
+  <li><strong>Not for commercial use:</strong> This project is a prototype for learning and demonstration only. It is not a commercial product and is not intended for production use.</li>
+  <li><strong>Privacy and data:</strong> Please use sample or test data only, and do not enter real personal information, real addresses, or sensitive photos. The in-app Terms of Service and Privacy Policy are for demonstration and are not legal documents.</li>
+  <li><strong>No legal advice or warranty:</strong> Tenant Trail only documents maintenance concerns and does not provide legal advice. The software is provided "as is," without warranty of any kind.</li>
+</ul>
+
+---
+
 <div align="center">
-  <br />
-  <sub>Built with Flutter &amp; Supabase &mdash; Tenant Trail</sub>
+  <sub>December 2026 &mdash; Tenant Trail</sub>
 </div>
